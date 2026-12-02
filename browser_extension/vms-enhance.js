@@ -392,7 +392,21 @@
     if (!flag || !target) return;
     const bar = document.getElementById('vct-topbar');
     target.style.scrollMarginTop = `${(settings.features.topBar && bar ? bar.offsetHeight : 0) + 12}px`;
-    requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    // VMS restores its old scroll position when the page finishes loading, which undid an early
+    // scroll. Wait for that, then scroll; if VMS jumps back once more, scroll again.
+    const go = () => target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const start = () => setTimeout(() => {
+      go();
+      let fixes = 0;
+      const until = Date.now() + 2000;
+      const watch = () => {
+        if (Date.now() > until || fixes > 1) return window.removeEventListener('scroll', watch);
+        if (target.getBoundingClientRect().top > window.innerHeight * 0.6) { fixes++; setTimeout(go, 50); }
+      };
+      setTimeout(() => window.addEventListener('scroll', watch, { passive: true }), 700);
+    }, 300);
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
   }
 
   function jumpChip(label, target) {
