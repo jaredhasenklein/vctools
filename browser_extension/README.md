@@ -49,6 +49,7 @@ Firefox 128 or newer is required.
 | `reports-content.js` | VMS event page | Marks reports that have a tool |
 | `settings.js` | VMS pages and the menu | Feature list, defaults, and saved settings |
 | `vms-enhance.js` / `vms-enhance.css` | VMS pages | The page features; each is a class on `<html>` so menu changes apply live |
+| `vms-page-bridge.js` | VMS pages (page context) | Clicks VMS's own postback links (Log Out, volunteer tabs, search) for the top bar; Chrome won't run them from the extension |
 | `popup.html` / `popup.js` / `popup.css` | Toolbar menu | Feature switches and daily target colors |
 | `google-sheets-content.js` | Google Sheets | Shows "click A1 and paste" after a Sheets export |
 

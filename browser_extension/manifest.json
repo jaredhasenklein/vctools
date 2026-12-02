@@ -29,6 +29,16 @@
     },
     {
       "matches": [
+        "https://my.firstinspires.org/VMS/*"
+      ],
+      "js": [
+        "vms-page-bridge.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
         "https://my.firstinspires.org/VMS/Reports/ReportViewer.aspx*"
       ],
       "js": [

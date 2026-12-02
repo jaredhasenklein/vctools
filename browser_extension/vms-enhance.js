@@ -165,18 +165,23 @@
       .map((a) => ({ label: a.textContent.replace(/\s+/g, ' ').trim(), items: [...a.nextElementSibling.querySelectorAll('a')] }));
   }
 
-  /**
-   * A menu item for a VMS header link. It carries the link's own href and onclick, so a real
-   * click runs VMS's code in the page (postbacks such as Log Out can't be triggered from the extension).
-   */
+  /** Click a VMS element from the page's own context (vms-page-bridge.js), so postbacks run. */
+  let proxyCount = 0;
+  function proxyClick(orig) {
+    if (!orig.dataset.vctProxy) orig.dataset.vctProxy = String(++proxyCount);
+    document.dispatchEvent(new CustomEvent('vct-proxy-click', { detail: orig.dataset.vctProxy }));
+  }
+
+  /** A menu item for a VMS header link: a plain link when it goes somewhere, otherwise a button that clicks VMS's own. */
   function proxyItem(orig) {
-    const a = el('a', { textContent: orig.textContent.replace(/\s+/g, ' ').trim() });
-    const href = orig.getAttribute('href');
-    if (href) a.setAttribute('href', href);
-    const onclick = orig.getAttribute('onclick');
-    if (onclick) a.setAttribute('onclick', onclick);
-    if (/^https?:/i.test(href || '') && new URL(orig.href).host !== location.host) { a.target = '_blank'; a.rel = 'noopener'; }
-    return a;
+    const text = orig.textContent.replace(/\s+/g, ' ').trim();
+    const href = orig.getAttribute('href') || '';
+    if (/^(https?:|mailto:|\/)/i.test(href) && !orig.getAttribute('onclick')) {
+      const a = el('a', { href: orig.href, textContent: text });
+      if (/^https?:/i.test(href) && new URL(orig.href).host !== location.host) { a.target = '_blank'; a.rel = 'noopener'; }
+      return a;
+    }
+    return button(text, { onclick: () => proxyClick(orig) });
   }
 
   function menu(label, iconName, items) {
@@ -264,11 +269,8 @@
       const sub = el('div', { className: 'vct-bar-sub' },
         el('span', { className: 'vct-sub-title' }, icon('role'), title?.textContent.trim() || ''),
         el('span', { id: 'vct-role-nav-slot' }),
-        el('span', { className: 'vct-role-controls' }),
         el('span', { className: 'vct-sub-context' }));
       bar.append(sub);
-      const controls = document.getElementById('TargetAssignmentsLabel')?.closest('.pull-right:not(.col-xs-16)');
-      setTimeout(() => moveIntoBar([controls], sub.querySelector('.vct-role-controls')), 0);
     }
 
     if (page === 'person' && info) {
@@ -277,10 +279,18 @@
       const nameNode = info.cloneNode(true);
       nameNode.className = 'vct-event-name';
       crumbs.replaceChildren(sep(), el('span', { className: 'vct-event-head' }, nameNode, el('span', { className: 'vct-event-meta' }, 'Volunteer Details')));
-      const tabsSlot = el('span', { className: 'vct-moved-tabs' });
-      const sub = el('div', { className: 'vct-bar-sub' }, tabsSlot, el('span', { className: 'vct-sub-context' }));
+      const sub = el('div', { className: 'vct-bar-sub' });
+      for (const t of document.querySelectorAll('.tabContainer > .nav-tabs > li > a')) {
+        const b = button(t.textContent.trim(), { className: 'vct-subtab', onclick: () => proxyClick(t) });
+        b.setAttribute('aria-current', t.parentElement.classList.contains('active') ? 'page' : 'false');
+        if (t.id === 'MainContent_TeamAssociationsLinkButton') {
+          b.classList.add('vct-subtab-off');
+          b.title = 'FIRST says this tab is not working. Use Team Affiliation under Personal Information.';
+        }
+        sub.append(b);
+      }
+      sub.append(el('span', { className: 'vct-sub-context' }));
       bar.append(sub);
-      setTimeout(() => moveIntoBar([document.querySelector('.tabContainer > .nav-tabs')], tabsSlot), 0);
     }
 
     if (page === 'event' && info) {
@@ -307,7 +317,22 @@
     }
 
     form.prepend(bar);
-    moveIntoBar([document.getElementById('SearchTextBox'), document.querySelector('a.searchButton')], search);
+    const vmsSearch = document.querySelector('a.searchButton');
+    const input = document.getElementById('SearchTextBox');
+    if (input && vmsSearch) {
+      const go = button('', { className: 'vct-search-go', title: 'Search volunteers' });
+      go.append(icon('finder'));
+      go.addEventListener('click', () => proxyClick(vmsSearch));
+      // Enter runs VMS's search the same way (VMS's own Enter handler can't run once the box moves).
+      input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || !settings.features.topBar) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        proxyClick(vmsSearch);
+      }, true);
+      search.append(go);
+      moveIntoBar([input], search);
+    }
     // Sticky things below the bar line up with its real height (one or two rows).
     const setHeight = () => root.style.setProperty('--vct-bar-h', `${bar.offsetHeight}px`);
     if (window.ResizeObserver) new ResizeObserver(setHeight).observe(bar);

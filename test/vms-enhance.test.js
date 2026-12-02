@@ -165,10 +165,15 @@ describe('top bar and resources', () => {
     expect(bar.querySelector('.vct-crumb-here').textContent).toBe('Referee');
     expect(bar.querySelector('#SearchTextBox')).not.toBeNull();
     expect([...bar.querySelectorAll('#vct-context .vct-chip')].map((b) => b.textContent)).toEqual(['Applicants', 'Schedule']);
-    // Account items carry VMS's own href, so a real click runs VMS's postback in the page.
+    // Log Out is a postback: the bar asks vms-page-bridge.js (page context) to click VMS's own link.
+    window.eval(readFileSync('browser_extension/vms-page-bridge.js', 'utf8'));
+    let loggedOut = false;
+    document.getElementById('out').addEventListener('click', (e) => { e.preventDefault(); loggedOut = true; });
     const account = [...bar.querySelectorAll('.vct-menu')].find((m) => m.textContent.includes('Account'));
-    const logOut = [...account.querySelectorAll('a')].find((a) => a.textContent === 'Log Out');
-    expect(logOut.getAttribute('href')).toBe('javascript:void(0)');
+    [...account.querySelectorAll('button')].find((b) => b.textContent === 'Log Out').click();
+    expect(loggedOut).toBe(true);
+    // Feedback is an ordinary link and stays one.
+    expect([...account.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Feedback']);
     // Turning the bar off puts the search back where VMS had it.
     await chrome.storage.sync.set({ features: { topBar: false } });
     await settle(); await settle();
