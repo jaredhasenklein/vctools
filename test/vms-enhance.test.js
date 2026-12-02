@@ -1,0 +1,154 @@
+// vms-enhance.js and settings.js are classic content scripts; load them into jsdom with a fake `chrome`.
+// Pages here are synthetic and contain no volunteer data.
+import { readFileSync, existsSync } from 'node:fs';
+import { describe, it, expect, beforeEach } from 'vitest';
+
+const SETTINGS = readFileSync('browser_extension/settings.js', 'utf8');
+const ENHANCE = readFileSync('browser_extension/vms-enhance.js', 'utf8');
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+let store;
+let listeners;
+beforeEach(() => {
+  store = {};
+  listeners = [];
+  delete window.__vctEnhance;
+  document.documentElement.className = '';
+  globalThis.chrome = {
+    storage: {
+      sync: {
+        get: async () => ({ ...store }),
+        set: async (v) => { Object.assign(store, v); listeners.forEach((l) => l(v, 'sync')); },
+      },
+      onChanged: { addListener: (l) => listeners.push(l) },
+    },
+  };
+  window.eval(SETTINGS);
+});
+
+async function loadPage(path, html, saved = {}) {
+  Object.assign(store, saved);
+  window.history.replaceState({}, '', path);
+  document.body.innerHTML = html;
+  window.eval(ENHANCE);
+  await settle(); await settle();
+}
+
+describe('settings', () => {
+  it('turns every feature on by default with colorblind-safe colors', () => {
+    const s = window.VCT_SETTINGS.normalize({});
+    expect(Object.values(s.features).every(Boolean)).toBe(true);
+    expect(s.colorMode).toBe('custom');
+    expect(s.colors).toEqual({ met: '#0072B2', notMet: '#E69F00' });
+  });
+  it('drops bad colors and pins', () => {
+    const s = window.VCT_SETTINGS.normalize({ colors: { met: 'red' }, pins: { abc: { name: 'x' }, 12: { name: 'Regional' } } });
+    expect(s.colors.met).toBe('#0072B2');
+    expect(Object.keys(s.pins)).toEqual(['12']);
+  });
+  it('picks readable text on a background', () => {
+    expect(window.VCT_SETTINGS.textOn('#ffffff')).toBe('#000000');
+    expect(window.VCT_SETTINGS.textOn('#0072b2')).toBe('#ffffff');
+  });
+});
+
+describe('vms-enhance', () => {
+  it('puts each switch on <html> and follows changes from the menu', async () => {
+    await loadPage('/VMS/Events/EventDetails.aspx?ID=1', '');
+    const html = document.documentElement;
+    expect(html.classList.contains('vct-p-event')).toBe(true);
+    expect(html.classList.contains('vct-f-improvedStyle')).toBe(true);
+    await chrome.storage.sync.set({ features: { improvedStyle: false } });
+    await settle();
+    expect(html.classList.contains('vct-f-improvedStyle')).toBe(false);
+    expect(html.classList.contains('vct-f-dashSearch')).toBe(true);
+  });
+
+  it('marks daily targets met and not met, with a day name', async () => {
+    await loadPage('/VMS/Events/EventDetails.aspx?ID=1',
+      '<div class="dayFilled" style="background: #a0d468;">TH</div><div class="dayFilled" style="background: #ffce55;">SU</div>');
+    const [met, notMet] = document.querySelectorAll('.dayFilled');
+    expect(met.classList.contains('vct-met')).toBe(true);
+    expect(met.title).toBe('Thursday: target met');
+    expect(notMet.title).toBe('Sunday: target not met');
+    expect(notMet.querySelector('.vct-mark').textContent).toBe('✗');
+  });
+
+  const eventPage = `
+    <div id="CurrentEvents">
+      <div id="groupHeader1" class="groupingOpen"><a class="grouping">Key Roles</a><span class="pull-right">4 Target | 1 Assigned</span></div>
+      <div id="groupDetail1"><table class="EventRoleTable"><thead><tr><th>Event Role</th><th>Role Target</th><th>Total Volunteer Assignments</th><th>Unassigned Volunteer<br>Applicants</th></tr></thead>
+        <tbody>
+          <tr><td>Emcee</td><td>1</td><td>1</td><td>0</td></tr>
+          <tr><td>Field Supervisor</td><td>2</td><td>0</td><td>3</td></tr>
+          <tr><td>Queuer (Hidden)</td><td>1</td><td>0</td><td>0</td></tr>
+        </tbody></table></div>
+      <div id="groupHeader2" class="groupingOpen"><span class="pull-right">0 Target | 0 Assigned</span></div>
+      <div id="groupDetail2"></div>
+    </div>`;
+
+  it('filters event roles and draws progress', async () => {
+    await loadPage('/VMS/Events/EventDetails.aspx?ID=1', eventPage);
+    const chip = (t) => [...document.querySelectorAll('.vct-chip')].find((b) => b.textContent === t);
+    const hidden = () => [...document.querySelectorAll('tbody tr')].filter((r) => r.classList.contains('vct-filtered')).map((r) => r.cells[0].textContent);
+
+    chip('Needs volunteers').click();
+    expect(hidden()).toEqual(['Emcee']);
+    chip('Has applicants').click();
+    expect(hidden()).toEqual(['Emcee', 'Queuer (Hidden)']);
+    chip('Needs volunteers').click(); chip('Has applicants').click();
+    chip('Hide hidden roles').click();
+    expect(hidden()).toEqual(['Queuer (Hidden)']);
+    chip('Key only').click();
+    expect(document.getElementById('groupDetail2').classList.contains('vct-section-off')).toBe(true);
+
+    expect(document.querySelector('#groupHeader1 .vct-progress > span').style.width).toBe('25%');
+    expect(document.querySelectorAll('button:not([type="button"])')).toHaveLength(0);
+  });
+
+  it('searches and pins dashboard events', async () => {
+    await loadPage('/VMS/', `
+      <div><div id="groupHeader20" class="groupingOpen"></div>
+      <div id="groupDetail20"><table id="EventsTable20"><thead><tr><th>Event Name</th><th>Start Date</th></tr></thead><tbody>
+        <tr><td><a href="/VMS/Events/EventDetails.aspx?ID=11">Orange County Regional</a></td><td>3/1/2027</td></tr>
+        <tr><td><a href="/VMS/Events/EventDetails.aspx?ID=22">Ventura Regional</a></td><td>3/8/2027</td></tr>
+      </tbody></table></div></div>`);
+    const input = document.querySelector('#vct-dash-search input');
+    input.value = 'ventura';
+    input.dispatchEvent(new Event('input'));
+    expect([...document.querySelectorAll('tr.vct-nomatch')]).toHaveLength(1);
+    expect(document.querySelector('#vct-dash-search .vct-count').textContent).toBe('1 of 2 events');
+
+    document.querySelector('.vct-star[data-event="22"]').click();
+    await settle(); await settle();
+    expect(store.pins).toEqual({ 22: { name: 'Ventura Regional', start: '3/8/2027' } });
+    expect(document.querySelector('#vct-pins a').textContent).toBe('Ventura Regional');
+  });
+
+  it('sorts and filters a report on screen', async () => {
+    await loadPage('/VMS/Reports/ReportViewer.aspx?ReportID=7', `
+      <table id="MainContent_gv"><tbody>
+        <tr><th>Role</th><th>Date</th></tr>
+        <tr><td>Referee</td><td>4/16/2027</td></tr>
+        <tr><td>Emcee</td><td>4/15/2027</td></tr>
+        <tr><td>Judge</td><td>4/17/2027</td></tr>
+      </tbody></table>`);
+    const order = () => [...document.querySelectorAll('#MainContent_gv td:first-child')].map((c) => c.textContent);
+    const [roleTh, dateTh] = document.querySelectorAll('th');
+    dateTh.click();
+    expect(order()).toEqual(['Emcee', 'Referee', 'Judge']);
+    roleTh.click(); roleTh.click();
+    expect(order()).toEqual(['Referee', 'Judge', 'Emcee']);
+    roleTh.click();
+    expect(order()).toEqual(['Referee', 'Emcee', 'Judge']);
+    expect(document.querySelector('#vct-report-bar .vct-count').textContent).toBe('3 rows');
+  });
+});
+
+describe('popup', () => {
+  it('is wired in the manifest and its files exist', () => {
+    const m = JSON.parse(readFileSync('browser_extension/manifest.json', 'utf8'));
+    expect(m.action.default_popup).toBe('popup.html');
+    for (const f of ['popup.html', 'popup.js', 'popup.css']) expect(existsSync(`browser_extension/${f}`), f).toBe(true);
+  });
+});

@@ -5,7 +5,18 @@ Adds two buttons next to **Export** on every VMS report page:
 - **✨ Open in VC Tools**: sends the report straight to the matching tool (Name Badges, Training and Certifications, Assigned Volunteers, Attendance & Event Planning). Any other report opens on the VC Tools home page, which shows every tool that can use it, including the Report Viewer.
 - **📊 Open in Google Sheets**: copies the report and opens a new Google Sheet to paste it into.
 
-It also adds an optional cleaner style for VMS pages and marks reports that have a VC Tools tool with ✨.
+It also makes VMS easier to use, with every change switchable from the extension's toolbar menu (click the VC Tools icon):
+
+- **Look:** a cleaner style, colorblind-safe daily target colors (custom hex codes, or VMS's original green and yellow) with ✓ / ✗ marks, a loading indicator, and a Back to event button (Alt+E).
+- **Dashboard:** event search, pinned events, no inner scroll boxes, one-line event names.
+- **Event page:** Key / Non-key jump bar, progress bars, and filters (Needs volunteers, Has applicants, Key only, Hide hidden roles).
+- **Role page:** clearer action buttons (the two Hide buttons marked as risky), tidier tabs, previous / next role links.
+- **Person page:** sticky tabs and a jump link, a readable legend.
+- **Reports:** matching toolbar buttons, sort, filter, row count, and a header that stays visible.
+
+Settings and pinned events (event ID, name, start date) are saved with Chrome sync. The page features never read or store volunteer details.
+
+It also marks reports that have a VC Tools tool with ✨.
 
 The report goes from the VMS tab to the VC Tools tab through the extension's own storage on your computer, and is deleted as soon as the tool reads it. Nothing is sent anywhere else.
 
@@ -36,7 +47,9 @@ Firefox 128 or newer is required.
 | `vms-content.js` | VMS report pages | Adds the two buttons; fetches the export |
 | `vctools-content.js` | volunteer.systems | Puts a handed-off report into the page's file input |
 | `reports-content.js` | VMS event page | Marks reports that have a tool |
-| `vms-style-toggle.js` | VMS pages | Optional cleaner VMS styling |
+| `settings.js` | VMS pages and the menu | Feature list, defaults, and saved settings |
+| `vms-enhance.js` / `vms-enhance.css` | VMS pages | The page features; each is a class on `<html>` so menu changes apply live |
+| `popup.html` / `popup.js` / `popup.css` | Toolbar menu | Feature switches and daily target colors |
 | `google-sheets-content.js` | Google Sheets | Shows "click A1 and paste" after a Sheets export |
 
 ## Publishing a Chrome Web Store update

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>VC Tools for VMS</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icon48.png" alt="" width="24" height="24">
+    <h1>VC Tools for VMS</h1>
+  </header>
+
+  <section class="colors" aria-labelledby="colors-title">
+    <h2 id="colors-title">Daily target colors</h2>
+    <div class="mode" role="radiogroup" aria-labelledby="colors-title">
+      <label><input type="radio" name="colorMode" value="original"> Original (green / yellow)</label>
+      <label><input type="radio" name="colorMode" value="custom"> Custom</label>
+    </div>
+    <div class="swatches" id="swatches">
+      <label class="swatch">
+        <span>Target met</span>
+        <input type="color" id="met-color" aria-label="Target met color">
+        <input type="text" id="met-hex" maxlength="7" spellcheck="false" aria-label="Target met hex code">
+      </label>
+      <label class="swatch">
+        <span>Not met</span>
+        <input type="color" id="notMet-color" aria-label="Not met color">
+        <input type="text" id="notMet-hex" maxlength="7" spellcheck="false" aria-label="Not met hex code">
+      </label>
+      <div class="preview" aria-hidden="true">
+        <span class="day met" id="preview-met">TH ✓</span><span class="day notmet" id="preview-notMet">F ✗</span>
+      </div>
+      <button type="button" id="reset-colors" class="link">Use colorblind-safe defaults</button>
+    </div>
+  </section>
+
+  <div id="features"></div>
+
+  <footer>
+    <button type="button" id="reset-all" class="link">Reset all settings</button>
+    <span>Changes apply right away.</span>
+  </footer>
+
+  <script src="settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
