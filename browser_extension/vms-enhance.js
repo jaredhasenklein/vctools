@@ -67,7 +67,7 @@
     if (page === 'dash') { run(dashSearch); run(dashPins); run(dashJump); }
     if (page === 'event') { run(eventBar); run(eventProgress); run(reportCards); }
     if (page === 'role') { run(roleButtons); run(roleTabs); run(loadRoleNav); }
-    if (page === 'person') run(personPage);
+    if (page === 'person') { run(personPage); run(scrollToPersonTabs); }
     run(() => pageContext(page));
     if (page === 'report') run(reportTools);
   }
@@ -269,8 +269,10 @@
       const sub = el('div', { className: 'vct-bar-sub' },
         el('span', { className: 'vct-sub-title' }, icon('role'), title?.textContent.trim() || ''),
         el('span', { id: 'vct-role-nav-slot' }),
+        el('span', { className: 'vct-role-flyouts' }),
         el('span', { className: 'vct-sub-context' }));
       bar.append(sub);
+      roleFlyouts(sub.querySelector('.vct-role-flyouts'));
     }
 
     if (page === 'person' && info) {
@@ -281,7 +283,12 @@
       crumbs.replaceChildren(sep(), el('span', { className: 'vct-event-head' }, nameNode, el('span', { className: 'vct-event-meta' }, 'Volunteer Details')));
       const sub = el('div', { className: 'vct-bar-sub' });
       for (const t of document.querySelectorAll('.tabContainer > .nav-tabs > li > a')) {
-        const b = button(t.textContent.trim(), { className: 'vct-subtab', onclick: () => proxyClick(t) });
+        const b = button(t.textContent.trim(), { className: 'vct-subtab' });
+        b.addEventListener('click', () => {
+          // VMS reloads the page for each tab; land on the tab's section when it comes back.
+          try { sessionStorage.setItem('vct-scroll-tabs', '1'); } catch { /* ignore */ }
+          proxyClick(t);
+        });
         b.setAttribute('aria-current', t.parentElement.classList.contains('active') ? 'page' : 'false');
         if (t.id === 'MainContent_TeamAssociationsLinkButton') {
           b.classList.add('vct-subtab-off');
@@ -337,6 +344,55 @@
     const setHeight = () => root.style.setProperty('--vct-bar-h', `${bar.offsetHeight}px`);
     if (window.ResizeObserver) new ResizeObserver(setHeight).observe(bar);
     setHeight();
+  }
+
+  /**
+   * Role page: VMS's role target and "Allow volunteers to apply" controls, moved (not copied)
+   * into two flyouts on the role row, so editing and the checkbox work exactly as VMS built them.
+   */
+  function roleFlyouts(slot) {
+    const label = document.getElementById('TargetAssignmentsLabel');
+    const targetBlock = label?.closest('.col-xs-16');
+    const toggle = document.getElementById('HideInVIMSButton');
+    const toggleLabel = toggle?.previousElementSibling?.tagName === 'LABEL' ? toggle.previousElementSibling : null;
+    const checkbox = document.getElementById('HideInVIMSButton_CheckBox');
+
+    const flyout = (cls) => {
+      const d = el('details', { className: `vct-menu vct-flyout ${cls}` });
+      const sum = el('summary');
+      const panel = el('div', { className: 'vct-menu-list vct-flyout-panel' });
+      d.append(sum, panel);
+      document.addEventListener('click', (e) => { if (!d.contains(e.target)) d.open = false; });
+      slot.append(d);
+      return { d, sum, panel };
+    };
+
+    if (targetBlock) {
+      const f = flyout('vct-fly-target');
+      const paint = () => f.sum.replaceChildren(el('span', { className: 'vct-fly-k', textContent: 'Target' }), el('strong', { textContent: label.textContent.trim() || '–' }), el('span', { className: 'vct-caret', textContent: '▾' }));
+      paint();
+      new MutationObserver(paint).observe(label, { childList: true, characterData: true, subtree: true });
+      moveIntoBar([targetBlock], f.panel);
+    }
+    if (toggle) {
+      const f = flyout('vct-fly-apply');
+      const paint = () => f.sum.replaceChildren(el('span', { className: 'vct-fly-k', textContent: 'Applications' }), el('strong', { textContent: checkbox ? (checkbox.checked ? 'Open' : 'Closed') : '' }), el('span', { className: 'vct-caret', textContent: '▾' }));
+      paint();
+      checkbox?.addEventListener('change', paint);
+      new MutationObserver(paint).observe(toggle, { attributes: true, subtree: true });
+      moveIntoBar([toggleLabel, toggle], f.panel);
+    }
+  }
+
+  /** Volunteer page: after a tab reloads the page, scroll to its section. */
+  function scrollToPersonTabs() {
+    let flag = null;
+    try { flag = sessionStorage.getItem('vct-scroll-tabs'); sessionStorage.removeItem('vct-scroll-tabs'); } catch { /* ignore */ }
+    const target = document.querySelector('.tabContainer');
+    if (!flag || !target) return;
+    const bar = document.getElementById('vct-topbar');
+    target.style.scrollMarginTop = `${(settings.features.topBar && bar ? bar.offsetHeight : 0) + 12}px`;
+    requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   function jumpChip(label, target) {

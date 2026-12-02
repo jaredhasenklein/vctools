@@ -650,23 +650,20 @@ html.vct-f-improvedStyle .secondarySection { background: #fff !important; }
 html.vct-f-topBar.vct-p-person.vct-has-head .tabContainer > .nav-tabs { display: none !important; }
 #vct-topbar .vct-subtab-off { opacity: 0.45; }
 
-/* Role page: target, edit, and Allow volunteers to apply on one compact line, left aligned */
-html.vct-f-topBar.vct-p-role .secondarySection .row { display: flex; }
-html.vct-f-topBar.vct-p-role .secondarySection .row > [class*="col-"]:not(.vct-event-col) { width: 100% !important; float: none; }
-html.vct-f-topBar.vct-p-role .secondarySection .pull-right { float: none !important; }
-html.vct-f-topBar.vct-p-role .secondarySection .col-xs-8 > .pull-right {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  font-size: 13px;
-}
-html.vct-f-topBar.vct-p-role .secondarySection .col-xs-16 { width: auto !important; padding: 0 !important; }
-html.vct-f-topBar.vct-p-role .secondarySection .col-xs-16 > div { display: flex; align-items: center; gap: 6px; }
-html.vct-f-topBar.vct-p-role .secondarySection .col-xs-16 [class*="col-xs-"] { width: auto !important; float: none; padding: 0 !important; }
-html.vct-f-topBar.vct-p-role .secondarySection .col-xs-16 .col-xs-3:first-child { display: none; } /* VMS's big round icon */
-html.vct-f-topBar.vct-p-role #TargetAssignmentsLabel { font-size: 15px; font-weight: 700; margin: 0; }
-html.vct-f-topBar.vct-p-role .secondarySection label { margin: 0; font-weight: normal; }
+/* Role page: role target and Allow volunteers to apply as flyouts on the role row */
+html.vct-f-topBar.vct-p-role.vct-has-head .secondarySection { display: none !important; }
+#vct-topbar .vct-role-flyouts { display: flex; gap: 4px; margin-left: 12px; }
+#vct-topbar .vct-flyout > summary { gap: 6px; font-size: 13px; border: 1px solid #d5dae1; padding: 4px 10px; border-radius: 999px; }
+#vct-topbar .vct-flyout .vct-fly-k { color: #52606d; }
+#vct-topbar .vct-flyout .vct-caret { color: #9aa5b1; font-size: 10px; }
+#vct-topbar .vct-flyout-panel { left: 0; right: auto; min-width: 240px; padding: 12px 14px; gap: 8px; font-size: 13px; }
+#vct-topbar .vct-flyout-panel [class*="col-"] { float: none !important; width: auto !important; padding: 0 !important; margin: 0 !important; }
+#vct-topbar .vct-flyout-panel .col-xs-16 > div { display: flex; align-items: center; gap: 8px; }
+#vct-topbar .vct-flyout-panel .col-xs-3:first-child { display: none !important; } /* VMS's big round icon */
+#vct-topbar .vct-flyout-panel #TargetAssignmentsLabel { font-size: 18px; font-weight: 700; margin: 0; }
+#vct-topbar .vct-flyout-panel #TargetAssignmentTextBox { width: 70px; }
+#vct-topbar .vct-flyout-panel label { margin: 0; font-weight: normal; }
+#vct-topbar .vct-fly-apply .vct-flyout-panel { flex-direction: row; align-items: center; gap: 10px; }
 
 /* ---------- Tighter spacing across VMS ---------- */
 html.vct-f-topBar .pageTitle .row:has(.breadcrumbs) { display: none; }

@@ -236,6 +236,46 @@ describe('event page header and report cards', () => {
   });
 });
 
+describe('role flyouts and volunteer tabs', () => {
+  it('moves the role target and applications toggle into flyouts on the role row', async () => {
+    await loadPage('/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=9', `
+      <form id="Form1"><header></header>
+        <div class="pageTitle"><div class="breadcrumbs"><a href="/VMS/Events/EventDetails.aspx?ID=5">Ventura Regional</a></div><h1>Referee</h1></div>
+        <div class="secondarySection"><div class="container"><div class="row">
+          <div class="col-xs-8"><h2>Ventura Regional - FRC</h2><p><span>Ventura, CA</span></p></div>
+          <div class="col-xs-8"><div class="pull-right">
+            <div class="col-xs-16 pull-right"><div><div class="col-xs-3"></div><div class="col-xs-3"><label id="TargetAssignmentsLabel">2</label><input id="TargetAssignmentTextBox"></div><div class="col-xs-10"><span>Role Target <a id="EditTargetLink">edit</a></span></div></div></div>
+            <label>Allow volunteers to apply for this role</label>
+            <div id="HideInVIMSButton" class="btn-group"><input id="HideInVIMSButton_CheckBox" type="checkbox" checked></div>
+          </div></div>
+        </div></div></div>
+      </form>`);
+    const [target, apply] = document.querySelectorAll('#vct-topbar .vct-flyout');
+    expect(target.querySelector('summary').textContent).toBe('Target2▾');
+    expect(target.querySelector('#TargetAssignmentsLabel')).not.toBeNull();
+    expect(apply.querySelector('summary').textContent).toBe('ApplicationsOpen▾');
+    expect(apply.querySelector('#HideInVIMSButton_CheckBox')).not.toBeNull();
+    // Switching the bar off puts VMS's controls back on the page.
+    await chrome.storage.sync.set({ features: { topBar: false } });
+    await settle(); await settle();
+    expect(document.querySelector('.secondarySection #TargetAssignmentsLabel')).not.toBeNull();
+  });
+
+  it('remembers a volunteer tab click so the reloaded page scrolls to the tabs', async () => {
+    await loadPage('/VMS/Volunteers/VolunteerDetails.aspx?PeopleID=1', `
+      <form id="Form1"><header></header><div class="pageTitle"><h1>Volunteer Details</h1></div>
+        <div class="secondarySection"><div class="container"><div class="row"><h2>Sample Person</h2></div></div></div>
+        <div class="tabContainer"><ul class="nav nav-tabs"><li class="active"><a id="MainContent_CurrentAssignmentLinkButton">Current Assignments</a></li></ul></div>
+      </form>`);
+    window.eval(readFileSync('browser_extension/vms-page-bridge.js', 'utf8'));
+    let clicked = false;
+    document.getElementById('MainContent_CurrentAssignmentLinkButton').addEventListener('click', () => { clicked = true; });
+    document.querySelector('#vct-topbar .vct-subtab').click();
+    expect(clicked).toBe(true);
+    expect(sessionStorage.getItem('vct-scroll-tabs')).toBe('1');
+  });
+});
+
 describe('popup', () => {
   it('is wired in the manifest and its files exist', () => {
     const m = JSON.parse(readFileSync('browser_extension/manifest.json', 'utf8'));
