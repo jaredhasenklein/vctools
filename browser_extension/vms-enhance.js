@@ -365,7 +365,7 @@
     const i = roles.findIndex((r) => r.id === roleId);
     if (i < 0) return;
     const link = (r, label) => {
-      if (!r) return el('span', { className: 'vct-disabled', textContent: label });
+      if (!r) return '';
       const url = new URL(location.href);
       url.searchParams.set('RoleID', r.id);
       return el('a', { href: url.href, textContent: label.replace('%', r.name) });

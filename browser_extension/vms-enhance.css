@@ -35,6 +35,58 @@ html.vct-f-improvedStyle .table th { border-color: #e3e6ea !important; }
 html.vct-f-improvedStyle .table-striped > tbody > tr:nth-of-type(odd) { background-color: #fafbfc !important; }
 html.vct-f-improvedStyle .table-hover > tbody > tr:hover { background-color: #eef3fa !important; }
 
+/* VMS positions the search icon for a 960px page; pin it to the box's right edge instead. */
+html.vct-f-improvedStyle .col-xs-4.pull-right:has(#SearchTextBox) { max-width: 340px; position: relative; }
+html.vct-f-improvedStyle a.searchButton {
+  position: absolute !important;
+  right: 24px !important;
+  left: auto !important;
+  top: 50% !important;
+  transform: translateY(-50%);
+  margin: 0 !important;
+}
+
+/* One button style across VMS (replaces the mix of teal and grey-blue). */
+html.vct-f-improvedStyle .btn-primary,
+html.vct-f-improvedStyle .btn-default:not(.active) {
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html.vct-f-improvedStyle .btn-primary {
+  background: #1c64b4 !important;
+  border: 1px solid #1c64b4 !important;
+  color: #fff !important;
+}
+html.vct-f-improvedStyle .btn-primary:hover:not([disabled]) { background: #174f8f !important; border-color: #174f8f !important; }
+html.vct-f-improvedStyle .btn-default:not(.active) {
+  background: #fff !important;
+  border: 1px solid #c3cad3 !important;
+  color: #1f2933 !important;
+}
+html.vct-f-improvedStyle .btn-default:not(.active):hover:not([disabled]) { background: #f2f4f7 !important; }
+html.vct-f-improvedStyle .btn[disabled],
+html.vct-f-improvedStyle .btn.disabled {
+  background: #e3e6ea !important;
+  border-color: #e3e6ea !important;
+  color: #7b8794 !important;
+  opacity: 1 !important;
+}
+
+/* Compact tables that fit small screens. */
+html.vct-f-improvedStyle .table > thead > tr > th,
+html.vct-f-improvedStyle .table > tbody > tr > td { padding: 5px 8px !important; }
+/* No wrapping on the dashboard and event tables (e.g. "FIRST LEGO League" took two lines). */
+html.vct-f-improvedStyle.vct-p-dash .table > tbody > tr > td,
+html.vct-f-improvedStyle.vct-p-event .table > tbody > tr > td { white-space: nowrap; }
+html.vct-f-improvedStyle .groupDetailNoMargin1 > table { width: 100% !important; table-layout: auto; }
+@media (max-width: 1280px) {
+  html.vct-f-improvedStyle .table { font-size: 13.5px; }
+  html.vct-f-improvedStyle .table > thead > tr > th { font-size: 12px; }
+}
+
 /* ---------- Daily target colors and marks ---------- */
 html.vct-colors-custom .dayFilled.vct-met {
   background: var(--vct-met) !important;
@@ -200,7 +252,16 @@ html.vct-f-eventNoScroll.vct-p-event .groupDetailNoMargin1 thead th {
   background-color: #f2f4f7;
 }
 html.vct-f-eventNoScroll.vct-f-eventJumpBar.vct-p-event .groupDetailNoMargin1 thead th { top: 46px; }
-html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] td:first-child { white-space: nowrap; }
+/* Event names: one line, cut with … when the screen is narrow (full name on hover). */
+html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] td:first-child {
+  white-space: nowrap;
+  max-width: clamp(220px, 34vw, 560px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Keep the page from spilling right: tables use the width they have. */
+html.vct-f-dashNoScroll.vct-p-dash .groupDetailNoMargin1 > table,
+html.vct-f-eventNoScroll.vct-p-event .groupDetailNoMargin1 > table { width: 100% !important; }
 
 /* ---------- Event page ---------- */
 #vct-event-bar { display: none; }
@@ -261,7 +322,6 @@ html.vct-f-rolePrevNext #vct-role-nav:not(:empty) {
   margin: 4px 0 8px;
   font: 14px Arial, sans-serif;
 }
-#vct-role-nav .vct-disabled { color: #9aa5b1; }
 
 /* ---------- Person page ---------- */
 #vct-person-jump { display: none; }
@@ -297,7 +357,19 @@ html.vct-f-reportToolbar #MainContent_btnExport {
 }
 
 #vct-report-bar { display: none; }
-html.vct-f-reportSort #vct-report-bar { display: flex; }
+html.vct-f-reportSort #vct-report-bar {
+  display: flex;
+  position: sticky;
+  top: 0;
+  left: 0; /* stays in view when the report scrolls sideways too */
+  z-index: 4;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(4px);
+  border-radius: 6px;
+}
 html.vct-f-reportSort #MainContent_gv tr.vct-nomatch { display: none; }
 html.vct-f-reportSort #MainContent_gv th { cursor: pointer; user-select: none; }
 html.vct-f-reportSort #MainContent_gv th[data-vct-sort="asc"]::after { content: " ▲"; font-size: 10px; }
@@ -308,3 +380,4 @@ html.vct-f-reportStickyHeader #MainContent_gv th {
   z-index: 2;
   background-color: #f2f4f7;
 }
+html.vct-f-reportSort.vct-f-reportStickyHeader #MainContent_gv th { top: 46px; }
