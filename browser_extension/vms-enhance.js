@@ -62,8 +62,9 @@
     run(markDailyTargets);
     run(addBackToEvent);
     run(resourcesCard);
+    run(vctBadge);
     if (page === 'dash') { run(dashSearch); run(dashPins); run(dashJump); }
-    if (page === 'event') { run(eventBar); run(eventProgress); }
+    if (page === 'event') { run(eventBar); run(eventProgress); run(reportCards); }
     if (page === 'role') { run(roleButtons); run(roleTabs); run(loadRoleNav); }
     if (page === 'person') run(personPage);
     run(() => pageContext(page));
@@ -119,7 +120,7 @@
 
   // ---------------------------------------------------------------- top bar
   const ICONS = {
-    dash: '<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>',
+    dash: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
     event: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     role: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
     person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>',
@@ -127,6 +128,21 @@
     other: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
     finder: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3.5 2.8 3.5 6"/>',
+    check: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 12l3 3 5-6"/>',
+    food: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 6 0 8v10"/>',
+    gavel: '<path d="M14 4l6 6M11 7l6 6M13 5l-6 6 4 4 6-6M9 13l-6 6 2 2 6-6M4 21h9"/>',
+    badge: '<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 11h4M14 14h3M10 6V4h4v2"/>',
+    history: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4M12 8v4l3 2"/>',
+    send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
+    shirt: '<path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c0 2-2 3-4 3s-4-1-4-3z"/>',
+    hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9"/>',
+    cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5M22 9v6"/>',
+    userplus: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M19 8v6M16 11h6"/>',
+    list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+    award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>',
+    doc: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',
     account: '<circle cx="12" cy="9" r="3.5"/><circle cx="12" cy="12" r="9"/><path d="M6.5 18.5c1.3-2 3.3-3 5.5-3s4.2 1 5.5 3"/>',
   };
   function icon(name, cls = 'vct-ico') {
@@ -217,9 +233,45 @@
     const account = menus.find((m) => m !== help && m.items.some((a) => /log\s*out/i.test(a.textContent)));
     if (account) right.append(menu('Account', 'account', account.items.map(proxyItem)));
 
-    bar.append(home, crumbs, context, right);
+    const main = el('div', { className: 'vct-bar-main' }, home, crumbs, context, right);
+    bar.append(main);
+
+    // Event page: the event's name and details lead the bar, and its tabs become a sub-header.
+    const info = document.querySelector('.secondarySection h2');
+    if (page === 'event' && info) {
+      root.classList.add('vct-has-eventhead');
+      const meta = [...info.parentElement.querySelectorAll('span')].map((x) => x.textContent.trim()).filter(Boolean);
+      crumbs.replaceChildren(
+        el('span', { className: 'vct-crumb-sep', textContent: '›' }),
+        el('span', { className: 'vct-event-head' },
+          el('span', { className: 'vct-event-name', textContent: info.textContent.trim(), title: info.textContent.trim() }),
+          el('span', { className: 'vct-event-meta', textContent: meta.join('  ·  ') })));
+      const tabs = [...document.querySelectorAll('#EventDetailTabs > li > a')];
+      if (tabs.length) {
+        const sub = el('div', { className: 'vct-bar-sub' });
+        const mirror = tabs.map((t) => {
+          const b = button(t.textContent.trim(), { className: 'vct-subtab' });
+          b.addEventListener('click', () => { t.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+          return b;
+        });
+        const sync = () => tabs.forEach((t, i) => {
+          const on = t.parentElement.classList.contains('active');
+          mirror[i].setAttribute('aria-current', on ? 'page' : 'false');
+          if (i === 0) context.classList.toggle('vct-context-hidden', !on); // Key/Non-key only on Assignments
+        });
+        new MutationObserver(sync).observe(document.getElementById('EventDetailTabs'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+        sub.append(...mirror);
+        bar.append(sub);
+        setTimeout(sync, 0);
+      }
+    }
+
     form.prepend(bar);
     placeSearch();
+    // Sticky things below the bar line up with its real height (one or two rows).
+    const setHeight = () => root.style.setProperty('--vct-bar-h', `${bar.offsetHeight}px`);
+    if (window.ResizeObserver) new ResizeObserver(setHeight).observe(bar);
+    setHeight();
   }
 
   function jumpChip(label, target) {
@@ -268,7 +320,10 @@
   // ---------------------------------------------------------------- resources card
   function showResources() {
     root.classList.remove('vct-resources-dismissed');
-    document.getElementById('vct-resources')?.classList.add('vct-forced');
+    const card = document.getElementById('vct-resources');
+    card?.classList.remove('vct-closed');
+    card?.classList.add('vct-forced');
+    for (const d of document.querySelectorAll('.vct-menu[open]')) d.open = false;
   }
   function resourcesCard() {
     if (document.getElementById('vct-resources')) return;
@@ -288,6 +343,53 @@
       if (never.checked) card.classList.add('vct-closed');
     });
     document.body.append(card);
+  }
+
+  // ---------------------------------------------------------------- VC Tools badge
+  function vctBadge() {
+    if (document.getElementById('vct-badge')) return;
+    const a = el('a', { id: 'vct-badge', href: 'https://volunteer.systems', target: '_blank', rel: 'noopener', title: 'VC Tools: volunteer.systems' });
+    try {
+      a.append(el('img', { src: chrome.runtime.getURL('icon48.png'), alt: '', width: 18, height: 18 }));
+    } catch { /* no extension runtime (tests) */ }
+    a.append(el('span', { textContent: 'Enhanced by VC Tools' }));
+    document.body.append(a);
+  }
+
+  // ---------------------------------------------------------------- event page report cards
+  const REPORT_ICONS = [
+    [/contact/i, 'mail'], [/assigned volunteers/i, 'users'], [/attendance/i, 'check'], [/consent/i, 'doc'],
+    [/dietary|allerg/i, 'food'], [/judge/i, 'gavel'], [/badge/i, 'badge'], [/previous/i, 'history'],
+    [/invitation/i, 'send'], [/shirt/i, 'shirt'], [/tentative/i, 'hourglass'], [/training|certif/i, 'cap'],
+    [/unassigned/i, 'userplus'], [/application/i, 'list'], [/years|alumni/i, 'award'],
+  ];
+  function reportCards() {
+    const table = document.querySelector('#ReportTableDiv table');
+    if (!table || document.getElementById('vct-report-cards')) return;
+    const grid = el('div', { id: 'vct-report-cards' });
+    const rows = [...table.querySelectorAll('tbody tr')].filter((r) => r.querySelector('td a'));
+    const cards = rows.map((r) => {
+      const link = r.querySelector('td a');
+      const name = [...link.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+      const desc = r.cells[1]?.textContent.trim() || '';
+      const iconName = (REPORT_ICONS.find(([re]) => re.test(name)) || [null, 'doc'])[1];
+      const a = el('a', { className: 'vct-card', href: link.href }, icon(iconName, 'vct-card-ico'),
+        el('span', { className: 'vct-card-name', textContent: name }),
+        el('span', { className: 'vct-card-desc', textContent: desc }));
+      return { a, link };
+    });
+    // reports-content.js marks reports that have a VC Tools tool; mirror its ✨ onto the cards.
+    const markTools = () => {
+      for (const { a, link } of cards) {
+        if (link.querySelector('.vc-tools-star') && !a.querySelector('.vct-card-tool')) {
+          a.querySelector('.vct-card-name').append(el('span', { className: 'vct-card-tool', textContent: ' ✨', title: 'Has VC Tools support' }));
+        }
+      }
+    };
+    grid.append(...cards.map((c) => c.a));
+    document.getElementById('ReportTableDiv').before(grid);
+    markTools();
+    new MutationObserver(markTools).observe(table, { subtree: true, childList: true });
   }
 
   // ---------------------------------------------------------------- daily target
@@ -314,7 +416,10 @@
     if (PAGE !== 'role' && PAGE !== 'report') return;
     const link = eventLink();
     if (!link) return;
-    document.body.append(el('a', { id: 'vct-back', href: link.href, textContent: '← Back to event' }));
+    const wrap = el('div', { id: 'vct-back-wrap' }, el('a', { id: 'vct-back', href: link.href, textContent: `← Back to ${link.textContent.trim() || 'event'}` }));
+    const footer = document.getElementById('footer');
+    if (footer) footer.before(wrap);
+    else document.body.append(wrap);
     document.addEventListener('keydown', (e) => {
       if (!e.altKey || e.key.toLowerCase() !== 'e' || !settings.features.backToEvent) return;
       if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -584,12 +689,16 @@
     const rows = all.filter((r) => r !== headerRow && r.cells.length === cols && r.cells[0].tagName === 'TD');
     rows.forEach((r, i) => { r.dataset.vctOrder = i; });
     const body = rows[0]?.parentElement;
+    // A scroll box of its own: the header row sticks to its top, and wide reports scroll sideways inside it.
+    const scroller = el('div', { className: 'vct-report-scroll' });
+    table.before(scroller);
+    scroller.append(table);
 
     const input = el('input', { type: 'search', className: 'vct-input', placeholder: 'Filter rows' });
     input.setAttribute('aria-label', 'Filter report rows');
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
     const count = el('span', { className: 'vct-count' });
-    table.before(el('div', { id: 'vct-report-bar', className: 'vct-toolbar' }, input, count));
+    scroller.before(el('div', { id: 'vct-report-bar', className: 'vct-toolbar' }, input, count));
 
     const update = () => {
       const q = input.value.trim().toLowerCase();

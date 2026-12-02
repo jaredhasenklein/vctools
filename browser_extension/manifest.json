@@ -82,5 +82,15 @@
       "48": "icon48.png",
       "128": "icon128.png"
     }
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icon48.png"
+      ],
+      "matches": [
+        "https://my.firstinspires.org/*"
+      ]
+    }
+  ]
 }

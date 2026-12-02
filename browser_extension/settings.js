@@ -11,6 +11,7 @@
     { key: 'dailyMarks', group: 'Look and navigation', label: 'Daily target ✓ / ✗ marks', hint: 'Adds a mark to each day so color is not the only signal' },
     { key: 'loading', group: 'Look and navigation', label: 'Loading screen', hint: 'Shows while VMS loads the next page' },
     { key: 'backToEvent', group: 'Look and navigation', label: 'Back to event button', hint: 'On role and report pages (shortcut: Alt+E)' },
+    { key: 'badge', group: 'Look and navigation', label: 'VC Tools badge', hint: 'Small link in the lower right' },
     { key: 'resources', group: 'Look and navigation', label: 'VMS resources card', hint: 'Help links in the lower right until you choose not to show it' },
 
     { key: 'dashSearch', group: 'Dashboard', label: 'Event search box' },
@@ -22,7 +23,8 @@
     { key: 'eventNoScroll', group: 'Event page', label: 'Remove inner scroll boxes' },
     { key: 'eventJumpBar', group: 'Event page', label: 'Key / Non-key jump bar' },
     { key: 'eventProgress', group: 'Event page', label: 'Progress bars', hint: 'Assigned vs target in each section header' },
-    { key: 'eventFilters', group: 'Event page', label: 'Role filters', hint: 'Needs volunteers, Has applicants, Key only' },
+    { key: 'eventFilters', group: 'Event page', label: 'Role filters', hint: 'Needs volunteers, Has applicants, Key only, Hide hidden roles' },
+    { key: 'reportCards', group: 'Event page', label: 'Reports as cards', hint: 'The All Reports tab as a grid of cards with icons' },
 
     { key: 'roleButtons', group: 'Role page', label: 'Clearer action buttons', hint: 'Icons, and the two Hide buttons marked as risky' },
     { key: 'roleTabs', group: 'Role page', label: 'Tidier applicant tabs', hint: 'One-line labels, empty tabs greyed' },

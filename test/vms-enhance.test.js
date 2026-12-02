@@ -142,6 +142,7 @@ describe('vms-enhance', () => {
     roleTh.click();
     expect(order()).toEqual(['Referee', 'Emcee', 'Judge']);
     expect(document.querySelector('#vct-report-bar .vct-count').textContent).toBe('3 rows');
+    expect(document.querySelector('.vct-report-scroll > #MainContent_gv')).not.toBeNull();
   });
 });
 
@@ -190,6 +191,43 @@ describe('top bar and resources', () => {
     await loadPage('/VMS/', shell(`<div><div id="groupHeader20" class="groupingOpen"><a class="grouping">FIRST LEGO League</a><span class="pull-right">11 events</span></div>
       <div id="groupDetail20"><table id="EventsTable20"><thead><tr><th>Event Name</th></tr></thead><tbody><tr><td>x</td></tr></tbody></table></div></div>`));
     expect([...document.querySelectorAll('#vct-context .vct-chip')].map((b) => b.textContent)).toEqual(['FIRST LEGO League11']);
+  });
+});
+
+describe('event page header and report cards', () => {
+  const page = `
+    <form id="Form1">
+      <header></header>
+      <div class="pageTitle"><h1>Event Details</h1></div>
+      <section>
+        <div class="secondarySection"><div class="container"><div class="row"><h2>Ventura Regional - FRC</h2><div><span>Ventura, CA</span></div><div><span>March 8 - 10, 2027</span></div></div></div></div>
+        <ul id="EventDetailTabs"><li class="active"><a id="CurrentEventsTab">Assignments</a></li><li><a id="ReportsTab">All Reports</a></li></ul>
+        <div id="Reports"><div id="ReportTableDiv"><table><thead><tr><th>Reports</th><th>Report Description</th></tr></thead><tbody>
+          <tr><td><a href="/VMS/Reports/ReportViewer.aspx?ReportID=23">Name Badges<span class="vc-tools-star"> ✨</span></a></td><td>First name and role for badges.</td></tr>
+          <tr><td><a href="/VMS/Reports/ReportViewer.aspx?ReportID=7">Shirt Sizes</a></td><td>Shirt size for each volunteer.</td></tr>
+        </tbody></table></div></div>
+      </section>
+    </form>`;
+
+  it('puts the event name and details in the bar, with the tabs as a sub-header', async () => {
+    await loadPage('/VMS/Events/EventDetails.aspx?ID=5', page);
+    expect(document.querySelector('.vct-event-name').textContent).toBe('Ventura Regional - FRC');
+    expect(document.querySelector('.vct-event-meta').textContent).toBe('Ventura, CA  ·  March 8 - 10, 2027');
+    const subtabs = [...document.querySelectorAll('.vct-subtab')];
+    expect(subtabs.map((b) => b.textContent)).toEqual(['Assignments', 'All Reports']);
+    let clicked = false;
+    document.getElementById('ReportsTab').addEventListener('click', () => { clicked = true; });
+    window.scrollTo = () => {};
+    subtabs[1].click();
+    expect(clicked).toBe(true);
+  });
+
+  it('turns the report list into cards with icons, names, descriptions, and ✨', async () => {
+    await loadPage('/VMS/Events/EventDetails.aspx?ID=5', page);
+    const cards = [...document.querySelectorAll('#vct-report-cards .vct-card')];
+    expect(cards.map((c) => c.querySelector('.vct-card-name').textContent)).toEqual(['Name Badges ✨', 'Shirt Sizes']);
+    expect(cards[1].querySelector('.vct-card-desc').textContent).toBe('Shirt size for each volunteer.');
+    expect(cards[0].getAttribute('href')).toContain('ReportID=23');
   });
 });
 
