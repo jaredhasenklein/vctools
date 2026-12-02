@@ -159,7 +159,8 @@
     const header = document.querySelector('#Form1 > header, header');
     if (!header) return [];
     return [...header.querySelectorAll('a')]
-      .filter((a) => a.nextElementSibling?.tagName === 'UL')
+      // Each menu is a link followed by a block (a <div> in VMS today, a <ul> in older pages) holding its items.
+      .filter((a) => { const n = a.nextElementSibling; return n && n.tagName !== 'A' && n.querySelector('a'); })
       .map((a) => ({ label: a.textContent.replace(/\s+/g, ' ').trim(), items: [...a.nextElementSibling.querySelectorAll('a')] }));
   }
 
@@ -236,16 +237,49 @@
     const main = el('div', { className: 'vct-bar-main' }, home, crumbs, context, right);
     bar.append(main);
 
-    // Event page: the event's name and details lead the bar, and its tabs become a sub-header.
+    // Event, role, and person pages: what the page is about leads the bar, with a sub-header row under it.
     const info = document.querySelector('.secondarySection h2');
-    if (page === 'event' && info) {
-      root.classList.add('vct-has-eventhead');
+    const eventHead = (href) => {
       const meta = [...info.parentElement.querySelectorAll('span')].map((x) => x.textContent.trim()).filter(Boolean);
-      crumbs.replaceChildren(
-        el('span', { className: 'vct-crumb-sep', textContent: '›' }),
-        el('span', { className: 'vct-event-head' },
-          el('span', { className: 'vct-event-name', textContent: info.textContent.trim(), title: info.textContent.trim() }),
-          el('span', { className: 'vct-event-meta', textContent: meta.join('  ·  ') })));
+      const name = info.textContent.trim();
+      return el('span', { className: 'vct-event-head' },
+        href ? el('a', { className: 'vct-event-name', href, textContent: name, title: `Back to ${name}` }) : el('span', { className: 'vct-event-name', textContent: name, title: name }),
+        el('span', { className: 'vct-event-meta', textContent: meta.join('  ·  ') }));
+    };
+    const sep = () => el('span', { className: 'vct-crumb-sep', textContent: '›' });
+
+    if (page === 'role' && info) {
+      root.classList.add('vct-has-head');
+      // Hide only VMS's event column; the role target and "Allow volunteers to apply" controls stay on the page.
+      info.closest('[class*="col-"]')?.classList.add('vct-event-col');
+      crumbs.replaceChildren(sep(), eventHead(eventLink()?.href));
+      const sub = el('div', { className: 'vct-bar-sub' },
+        el('span', { className: 'vct-sub-title' }, icon('role'), title?.textContent.trim() || ''),
+        el('span', { id: 'vct-role-nav-slot' }),
+        el('span', { className: 'vct-sub-context' }));
+      bar.append(sub);
+    }
+
+    if (page === 'person' && info) {
+      root.classList.add('vct-has-head');
+      // The volunteer's name is copied as a node, never read as text.
+      const nameNode = info.cloneNode(true);
+      nameNode.className = 'vct-event-name';
+      crumbs.replaceChildren(sep(), el('span', { className: 'vct-event-head' }, nameNode, el('span', { className: 'vct-event-meta' }, 'Volunteer Details')));
+      const tabs = [...document.querySelectorAll('.tabContainer .nav-tabs > li > a')];
+      const sub = el('div', { className: 'vct-bar-sub' }, el('span', { className: 'vct-sub-context' }));
+      for (const t of tabs) {
+        const b = button(t.textContent.trim(), { className: 'vct-subtab' });
+        b.setAttribute('aria-current', t.parentElement.classList.contains('active') ? 'page' : 'false');
+        b.addEventListener('click', () => t.click());
+        sub.append(b);
+      }
+      bar.append(sub);
+    }
+
+    if (page === 'event' && info) {
+      root.classList.add('vct-has-head', 'vct-has-eventhead');
+      crumbs.replaceChildren(sep(), eventHead(null));
       const tabs = [...document.querySelectorAll('#EventDetailTabs > li > a')];
       if (tabs.length) {
         const sub = el('div', { className: 'vct-bar-sub' });
@@ -282,7 +316,7 @@
 
   /** Jump links in the top bar for whatever this page has. */
   function pageContext(page) {
-    const slot = document.getElementById('vct-context');
+    const slot = document.querySelector('#vct-topbar .vct-sub-context') || document.getElementById('vct-context');
     if (!slot) return;
     const chips = [];
     if (page === 'event') {
@@ -290,7 +324,8 @@
     } else if (page === 'role') {
       chips.push(jumpChip('Applicants', document.getElementById('groupHeader1')), jumpChip('Schedule', document.getElementById('groupHeader2')));
     } else if (page === 'person') {
-      chips.push(jumpChip('Personal info', document.getElementById('groupHeader1')), jumpChip('Assignments and history', document.querySelector('.tabContainer')));
+      chips.push(jumpChip('Personal info', document.getElementById('groupHeader1')));
+      if (!document.querySelector('#vct-topbar .vct-subtab')) chips.push(jumpChip('Assignments and history', document.querySelector('.tabContainer')));
     } else if (page === 'dash') {
       slot.classList.add('vct-context-programs');
       chips.push(...programChips());
@@ -624,7 +659,9 @@
     const title = document.querySelector('h1');
     if (!eventId || !roleId || !title) return;
     const nav = el('div', { id: 'vct-role-nav' });
-    title.after(nav);
+    const slot = document.getElementById('vct-role-nav-slot');
+    if (slot) slot.append(nav);
+    else title.after(nav);
 
     const key = `vct-roles-${eventId}`;
     let roles;

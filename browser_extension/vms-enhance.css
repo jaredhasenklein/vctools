@@ -452,9 +452,20 @@ html.vct-f-topBar #vct-topbar {
 #vct-topbar .vct-subtab:hover { color: #1c64b4; background: #f5f8fc; }
 #vct-topbar .vct-subtab[aria-current="page"] { color: #1c64b4; border-bottom-color: #1c64b4; }
 #vct-context.vct-context-hidden { visibility: hidden; }
-html.vct-f-topBar.vct-has-eventhead .pageTitle,
+html.vct-f-topBar.vct-has-head .pageTitle,
 html.vct-f-topBar.vct-has-eventhead .secondarySection,
-html.vct-f-topBar.vct-has-eventhead #EventDetailTabs { display: none !important; }
+html.vct-f-topBar.vct-has-eventhead #EventDetailTabs,
+html.vct-f-topBar.vct-p-person .secondarySection,
+html.vct-f-topBar .vct-event-col { display: none !important; }
+#vct-topbar h2.vct-event-name { margin: 0; font: 700 15px Arial, sans-serif; color: inherit; }
+#vct-topbar a.vct-event-name:hover { color: #1c64b4; text-decoration: underline; }
+#vct-topbar .vct-bar-sub { align-items: center; min-height: 40px; }
+#vct-topbar .vct-sub-title { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px 0 4px; font: 700 15px Arial, sans-serif; white-space: nowrap; }
+#vct-topbar .vct-sub-context { display: flex; gap: 6px; margin-left: auto; padding: 6px 0; }
+#vct-topbar .vct-sub-context .vct-chip { padding: 4px 10px; white-space: nowrap; }
+#vct-topbar #vct-role-nav-slot #vct-role-nav { margin: 0 0 0 8px; align-items: center; gap: 12px; font-size: 13px; }
+/* Role page: the role controls left in VMS's band sit flush under the bar */
+html.vct-f-topBar.vct-p-role .secondarySection { padding: 8px 0; }
 #vct-topbar .vct-ico { display: inline-flex; color: #1c64b4; }
 #vct-topbar .vct-home { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #1c3d73; flex: none; }
 #vct-topbar .vct-crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; }
@@ -608,3 +619,15 @@ html.vct-f-reportCards #vct-report-cards {
 .vct-card-ico svg { width: 22px; height: 22px; }
 .vct-card-name { font: 700 15px Arial, sans-serif; color: #1c64b4; }
 .vct-card-desc { font-size: 13px; line-height: 1.35; color: #52606d; }
+
+/* ---------- Event page: tighter role rows ---------- */
+html.vct-f-improvedStyle.vct-p-event .EventRoleTable > tbody > tr > td { padding: 2px 8px !important; line-height: 1.25; vertical-align: middle; }
+html.vct-f-improvedStyle.vct-p-event .EventRoleTable > thead > tr > th { padding: 4px 8px !important; }
+html.vct-f-improvedStyle.vct-p-event .EventRoleTable .dayFilled { line-height: 1.3; font-size: 12px; }
+html.vct-f-improvedStyle.vct-p-event .EventRoleTable .label,
+html.vct-f-improvedStyle.vct-p-event .EventRoleTable .badge { padding: 1px 6px; }
+
+/* ---------- No grey page background ---------- */
+html.vct-f-improvedStyle body,
+html.vct-f-improvedStyle .pageTitle,
+html.vct-f-improvedStyle .secondarySection { background: #fff !important; }
