@@ -9,7 +9,7 @@
 /* ---------- Cleaner style ---------- */
 html.vct-f-improvedStyle .container {
   width: auto !important;
-  max-width: 1400px !important;
+  max-width: none !important;
   padding-left: 16px;
   padding-right: 16px;
 }
@@ -108,45 +108,46 @@ html.vct-f-dailyMarks .dayFilled {
 }
 html.vct-f-dailyMarks .daysFilledContainer { white-space: nowrap; }
 
-/* ---------- Loading indicator ---------- */
+/* ---------- Loading screen ---------- */
 #vct-loading { display: none; }
 html.vct-f-loading #vct-loading.vct-on {
-  display: block;
+  display: flex;
   position: fixed;
   inset: 0;
   z-index: 2147483000;
-  pointer-events: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none; /* never traps clicks, even if it lingers */
+  background: rgba(244, 246, 248, 0.82);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  animation: vct-fade 0.2s ease 0.25s forwards; /* skip the flash on fast pages */
 }
 #vct-loading .vct-bar {
   position: absolute;
   top: 0;
   left: 0;
-  height: 3px;
+  height: 4px;
   width: 30%;
   background: #1c64b4;
   animation: vct-slide 1.1s ease-in-out infinite;
 }
 #vct-loading .vct-card {
-  position: absolute;
-  top: 18px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-  font: 600 14px/1.2 Arial, sans-serif;
+  gap: 18px;
+  padding: 32px 48px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(16, 42, 67, 0.18);
+  font: 600 20px/1.2 Arial, sans-serif;
   color: #1f2933;
-  opacity: 0;
-  animation: vct-fade 0.2s ease 0.6s forwards; /* only shows if the wait is noticeable */
 }
 #vct-loading .vct-spin {
-  width: 16px;
-  height: 16px;
-  border: 2px solid #c9d6e6;
+  width: 48px;
+  height: 48px;
+  border: 4px solid #d9e2ec;
   border-top-color: #1c64b4;
   border-radius: 50%;
   animation: vct-rot 0.8s linear infinite;
@@ -247,17 +248,20 @@ html.vct-f-eventNoScroll.vct-p-event .groupDetailNoMargin1 {
 html.vct-f-dashNoScroll.vct-p-dash .groupDetailNoMargin1 thead th,
 html.vct-f-eventNoScroll.vct-p-event .groupDetailNoMargin1 thead th {
   position: sticky;
-  top: 0;
+  top: var(--vct-top);
   z-index: 2;
   background-color: #f2f4f7;
 }
-html.vct-f-eventNoScroll.vct-f-eventJumpBar.vct-p-event .groupDetailNoMargin1 thead th { top: 46px; }
-/* Event names: one line, cut with … when the screen is narrow (full name on hover). */
-html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] td:first-child {
-  white-space: nowrap;
-  max-width: clamp(220px, 34vw, 560px);
+html.vct-f-eventNoScroll.vct-p-event:is(.vct-f-eventJumpBar, .vct-f-eventFilters) .groupDetailNoMargin1 thead th { top: calc(var(--vct-top) + 46px); }
+/* Event names: one line, cut with … when space runs out (full name on hover).
+   Table cells ignore max-width, so the limit goes on the link. */
+html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] td:first-child { white-space: nowrap; }
+html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] td:first-child > a {
+  display: inline-block;
+  max-width: clamp(200px, 30vw, 620px);
   overflow: hidden;
   text-overflow: ellipsis;
+  vertical-align: bottom;
 }
 /* Keep the page from spilling right: tables use the width they have. */
 html.vct-f-dashNoScroll.vct-p-dash .groupDetailNoMargin1 > table,
@@ -269,7 +273,7 @@ html.vct-f-eventJumpBar #vct-event-bar,
 html.vct-f-eventFilters #vct-event-bar {
   display: flex;
   position: sticky;
-  top: 0;
+  top: var(--vct-top);
   z-index: 5;
   padding: 6px 8px;
   background: rgba(255, 255, 255, 0.9);
@@ -313,6 +317,8 @@ html.vct-f-roleButtons #HideFromEventButton:hover { background: #fdecea !importa
 html.vct-f-roleTabs #applicantTabs { display: flex; flex-wrap: wrap; }
 html.vct-f-roleTabs #applicantTabs > li > a { white-space: nowrap; padding: 8px 12px; }
 html.vct-f-roleTabs #applicantTabs > li > a br { display: none; }
+.vct-br { display: none; }
+html.vct-f-roleTabs .vct-br { display: inline; }
 html.vct-f-roleTabs #applicantTabs > li > a.vct-empty { opacity: 0.5; }
 
 #vct-role-nav { display: none; }
@@ -326,9 +332,9 @@ html.vct-f-rolePrevNext #vct-role-nav:not(:empty) {
 /* ---------- Person page ---------- */
 #vct-person-jump { display: none; }
 html.vct-f-personTabs #vct-person-jump { display: inline-block; margin: 6px 0; font: 600 13px Arial, sans-serif; }
-html.vct-f-personTabs .tabContainer > .nav-tabs {
+html.vct-f-personTabs.vct-p-person .tabContainer > .nav-tabs {
   position: sticky;
-  top: 0;
+  top: var(--vct-top);
   z-index: 5;
   background: rgba(220, 224, 229, 0.85);
   backdrop-filter: blur(4px);
@@ -360,7 +366,7 @@ html.vct-f-reportToolbar #MainContent_btnExport {
 html.vct-f-reportSort #vct-report-bar {
   display: flex;
   position: sticky;
-  top: 0;
+  top: var(--vct-top);
   left: 0; /* stays in view when the report scrolls sideways too */
   z-index: 4;
   width: max-content;
@@ -376,8 +382,140 @@ html.vct-f-reportSort #MainContent_gv th[data-vct-sort="asc"]::after { content: 
 html.vct-f-reportSort #MainContent_gv th[data-vct-sort="desc"]::after { content: " ▼"; font-size: 10px; }
 html.vct-f-reportStickyHeader #MainContent_gv th {
   position: sticky;
-  top: 0;
+  top: var(--vct-top);
   z-index: 2;
   background-color: #f2f4f7;
 }
-html.vct-f-reportSort.vct-f-reportStickyHeader #MainContent_gv th { top: 46px; }
+html.vct-f-reportSort.vct-f-reportStickyHeader #MainContent_gv th { top: calc(var(--vct-top) + 46px); }
+
+/* ---------- Tabs (event, role, person pages): no grey bands ---------- */
+html.vct-f-improvedStyle .tabContainer { background: transparent !important; padding-top: 0 !important; }
+html.vct-f-improvedStyle .nav-tabs { border-bottom: 1px solid #d5dae1; padding-left: 0 !important; background: transparent !important; }
+html.vct-f-improvedStyle .nav-tabs > li > a {
+  background: transparent !important;
+  color: #3e4c59 !important;
+  border: 0 !important;
+  border-bottom: 3px solid transparent !important;
+  border-radius: 0 !important;
+  margin-right: 4px;
+  font-weight: 600;
+}
+html.vct-f-improvedStyle .nav-tabs > li > a:hover { color: #1c64b4 !important; background: #eef3fa !important; }
+html.vct-f-improvedStyle .nav-tabs > li.active > a {
+  color: #1c64b4 !important;
+  border-bottom-color: #1c64b4 !important;
+}
+
+/* ---------- Top bar ---------- */
+html { --vct-top: 0px; }
+html.vct-f-topBar { --vct-top: 52px; }
+#vct-topbar { display: none; }
+html.vct-f-topBar #Form1 > header,
+html.vct-f-topBar .pageTitle .breadcrumbs { display: none !important; }
+html.vct-f-topBar #vct-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  height: 52px;
+  padding: 0 16px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e3e6ea;
+  box-shadow: 0 1px 8px rgba(16, 42, 67, 0.06);
+  font: 14px Arial, sans-serif;
+  color: #1f2933;
+}
+#vct-topbar a { color: inherit; text-decoration: none; }
+#vct-topbar .vct-ico { display: inline-flex; color: #1c64b4; }
+#vct-topbar .vct-home { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #1c3d73; flex: none; }
+#vct-topbar .vct-crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; }
+#vct-topbar .vct-crumbs > a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; color: #3e4c59; }
+#vct-topbar .vct-crumbs > a:hover { color: #1c64b4; text-decoration: underline; }
+#vct-topbar .vct-crumb-sep { color: #9aa5b1; }
+#vct-topbar .vct-crumb-here { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#vct-context { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; min-width: 0; }
+#vct-context .vct-chip { white-space: nowrap; padding: 4px 10px; }
+.vct-chip-count { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #eef1f4; color: #52606d; font-size: 11px; }
+#vct-topbar .vct-right { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
+#vct-search-slot { position: relative; display: flex; align-items: center; }
+#vct-search-slot #SearchTextBox { width: 210px; height: 32px; padding: 4px 30px 4px 10px; border-radius: 6px; font-size: 13px; }
+#vct-search-slot a.searchButton { position: absolute !important; right: 9px !important; left: auto !important; top: 50% !important; transform: translateY(-50%); margin: 0 !important; }
+#vct-topbar .vct-iconlink, .vct-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  list-style: none;
+  color: #3e4c59;
+}
+.vct-menu > summary::-webkit-details-marker { display: none; }
+#vct-topbar .vct-iconlink:hover, .vct-menu > summary:hover, .vct-menu[open] > summary { background: #eef3fa; }
+.vct-menu { position: relative; }
+.vct-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 220px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #e3e6ea;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(16, 42, 67, 0.15);
+  display: flex;
+  flex-direction: column;
+}
+.vct-menu-list > a, .vct-menu-list > button {
+  display: block;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  font: 14px Arial, sans-serif;
+  color: #1f2933 !important;
+  cursor: pointer;
+}
+.vct-menu-list > a:hover, .vct-menu-list > button:hover { background: #eef3fa; }
+.vct-title-ico { display: none; }
+html.vct-f-topBar .vct-title-ico { display: inline-flex; vertical-align: -2px; margin-right: 8px; color: #1c64b4; }
+html.vct-f-topBar #vct-event-bar .vct-jump,
+html.vct-f-topBar #vct-event-bar .vct-sep { display: none !important; }
+@media (max-width: 1100px) {
+  #vct-topbar .vct-menu-label, #vct-topbar .vct-home > span:last-child { display: none; }
+  #vct-search-slot #SearchTextBox { width: 150px; }
+}
+
+/* Dashboard program links: in the top bar, or under the search box when the bar is off. */
+#vct-dash-jump { display: none; }
+html.vct-f-dashJump:not(.vct-f-topBar) #vct-dash-jump { display: flex; }
+html:not(.vct-f-dashJump) #vct-context.vct-context-programs { display: none; }
+
+/* ---------- Resources card ---------- */
+#vct-resources { display: none; }
+html.vct-f-resources:not(.vct-resources-dismissed) #vct-resources:not(.vct-closed),
+#vct-resources.vct-forced:not(.vct-closed) {
+  display: block;
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9000;
+  width: 280px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e3e6ea;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(16, 42, 67, 0.18);
+  font: 14px Arial, sans-serif;
+  color: #1f2933;
+}
+#vct-resources .vct-res-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+#vct-resources .vct-ico { color: #1c64b4; display: inline-flex; }
+#vct-resources .vct-close { margin-left: auto; border: 0; background: none; font-size: 20px; line-height: 1; color: #52606d; cursor: pointer; }
+#vct-resources ul { margin: 0 0 8px; padding: 0; list-style: none; }
+#vct-resources li a, #vct-resources li button { display: block; padding: 5px 0; border: 0; background: none; color: #1c64b4; text-align: left; font: inherit; cursor: pointer; }
+#vct-resources .vct-res-never { display: flex; align-items: center; gap: 6px; font-weight: normal; color: #52606d; font-size: 13px; margin: 0; }

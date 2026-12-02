@@ -48,6 +48,8 @@
     root.style.setProperty('--vct-notmet', notMet);
     root.style.setProperty('--vct-met-text', S.textOn(met));
     root.style.setProperty('--vct-notmet-text', S.textOn(notMet));
+    root.classList.toggle('vct-resources-dismissed', settings.resourcesDismissed);
+    placeSearch();
   }
 
   function onReady() {
@@ -56,12 +58,15 @@
     }
     const page = root.classList.contains('vct-p-dash') ? 'dash' : PAGE;
     const run = (fn) => { try { fn(); } catch (e) { console.warn('VC Tools:', fn.name, e); } };
+    run(topBar);
     run(markDailyTargets);
     run(addBackToEvent);
-    if (page === 'dash') { run(dashSearch); run(dashPins); }
+    run(resourcesCard);
+    if (page === 'dash') { run(dashSearch); run(dashPins); run(dashJump); }
     if (page === 'event') { run(eventBar); run(eventProgress); }
     if (page === 'role') { run(roleButtons); run(roleTabs); run(loadRoleNav); }
     if (page === 'person') run(personPage);
+    run(() => pageContext(page));
     if (page === 'report') run(reportTools);
   }
 
@@ -90,7 +95,7 @@
   function setupLoading() {
     const box = el('div', { id: 'vct-loading', className: 'vct-on' });
     box.setAttribute('aria-hidden', 'true');
-    box.append(el('div', { className: 'vct-bar' }), el('div', { className: 'vct-card' }, el('span', { className: 'vct-spin' }), 'Loading from VMS…'));
+    box.append(el('div', { className: 'vct-bar' }), el('div', { className: 'vct-card' }, el('span', { className: 'vct-spin' }), 'Loading VMS…'));
     root.append(box);
     const hide = () => box.classList.remove('vct-on');
     let timer;
@@ -110,6 +115,179 @@
       if (e.target.closest?.(SKIP)) skipUntil = Date.now() + 1500;
     }, true);
     window.addEventListener('beforeunload', () => { if (Date.now() > skipUntil) show(); });
+  }
+
+  // ---------------------------------------------------------------- top bar
+  const ICONS = {
+    dash: '<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>',
+    event: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    role: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
+    person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>',
+    report: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>',
+    other: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+    finder: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',
+    account: '<circle cx="12" cy="9" r="3.5"/><circle cx="12" cy="12" r="9"/><path d="M6.5 18.5c1.3-2 3.3-3 5.5-3s4.2 1 5.5 3"/>',
+  };
+  function icon(name, cls = 'vct-ico') {
+    const span = el('span', { className: cls });
+    span.setAttribute('aria-hidden', 'true');
+    // Static markup from ICONS above, never page content.
+    span.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.other}</svg>`;
+    return span;
+  }
+  const currentPage = () => (root.classList.contains('vct-p-dash') ? 'dash' : PAGE);
+
+  /** Header menus as { label, items: [anchor] }: every header link followed by a list. */
+  function headerMenus() {
+    const header = document.querySelector('#Form1 > header, header');
+    if (!header) return [];
+    return [...header.querySelectorAll('a')]
+      .filter((a) => a.nextElementSibling?.tagName === 'UL')
+      .map((a) => ({ label: a.textContent.replace(/\s+/g, ' ').trim(), items: [...a.nextElementSibling.querySelectorAll('a')] }));
+  }
+
+  /** A menu item that follows the original header link (clicking it keeps VMS's own behavior, e.g. Log Out). */
+  function proxyItem(orig) {
+    const text = orig.textContent.replace(/\s+/g, ' ').trim();
+    const href = orig.getAttribute('href') || '';
+    if (/^(https?:|mailto:|\/)/i.test(href)) {
+      const a = el('a', { href: orig.href, textContent: text });
+      if (orig.target) a.target = orig.target;
+      if (/^https?:/i.test(href) && new URL(orig.href).host !== location.host) { a.target = '_blank'; a.rel = 'noopener'; }
+      return a;
+    }
+    return button(text, { onclick: () => orig.click() });
+  }
+
+  function menu(label, iconName, items) {
+    const d = el('details', { className: 'vct-menu' });
+    const sum = el('summary', {}, icon(iconName), el('span', { className: 'vct-menu-label', textContent: label }));
+    const list = el('div', { className: 'vct-menu-list' }, ...items);
+    d.append(sum, list);
+    document.addEventListener('click', (e) => { if (!d.contains(e.target)) d.open = false; });
+    return d;
+  }
+
+  let searchHome = null;
+  function placeSearch() {
+    const slot = document.getElementById('vct-search-slot');
+    const input = document.getElementById('SearchTextBox');
+    const btn = document.querySelector('a.searchButton');
+    if (!slot || !input) return;
+    if (!searchHome) {
+      searchHome = document.createComment('vct-search-home');
+      input.before(searchHome);
+    }
+    const parts = [input, btn].filter(Boolean);
+    if (settings.features.topBar) slot.append(...parts);
+    else searchHome.after(...parts);
+  }
+
+  function topBar() {
+    const form = document.getElementById('Form1');
+    if (!form || document.getElementById('vct-topbar')) return;
+    const page = currentPage();
+    const bar = el('div', { id: 'vct-topbar' });
+    bar.setAttribute('role', 'navigation');
+    bar.setAttribute('aria-label', 'VMS');
+
+    const home = el('a', { className: 'vct-home', href: '/VMS/Default.aspx', title: 'My Dashboard' }, icon('dash'), el('span', { textContent: 'VMS' }));
+    const crumbs = el('div', { className: 'vct-crumbs' });
+    const trail = [...document.querySelectorAll('.breadcrumbs a')].filter((a) => !/default\.aspx$|\/vms\/?$/i.test(a.pathname));
+    for (const a of trail) crumbs.append(el('span', { className: 'vct-crumb-sep', textContent: '›' }), el('a', { href: a.href, textContent: a.textContent.trim(), title: a.textContent.trim() }));
+    const title = document.querySelector('.pageTitle h1, h1');
+    if (page !== 'dash' && title) {
+      crumbs.append(el('span', { className: 'vct-crumb-sep', textContent: '›' }), el('span', { className: 'vct-crumb-here' }, icon(page), title.textContent.trim()));
+    }
+    // Page title icon in the page itself too.
+    if (title && !title.querySelector('.vct-title-ico')) title.prepend(icon(page, 'vct-title-ico'));
+
+    const context = el('div', { id: 'vct-context' });
+    const search = el('div', { id: 'vct-search-slot' });
+
+    const right = el('div', { className: 'vct-right' }, search);
+    const finder = [...document.querySelectorAll('header a')].find((a) => /volunteerfinder/i.test(a.pathname));
+    if (finder) right.append(el('a', { className: 'vct-iconlink', href: finder.href, title: 'Volunteer Finder' }, icon('finder'), el('span', { className: 'vct-menu-label', textContent: 'Finder' })));
+    const menus = headerMenus();
+    const help = menus.find((m) => /help/i.test(m.label));
+    const helpItems = help ? help.items.map(proxyItem) : [];
+    helpItems.push(button('Show the resources card', { onclick: showResources }));
+    right.append(menu('Help', 'help', helpItems));
+    const account = menus.find((m) => m !== help && m.items.some((a) => /log\s*out/i.test(a.textContent)));
+    if (account) right.append(menu('Account', 'account', account.items.map(proxyItem)));
+
+    bar.append(home, crumbs, context, right);
+    form.prepend(bar);
+    placeSearch();
+  }
+
+  function jumpChip(label, target) {
+    if (!target) return null;
+    target.style.scrollMarginTop = '120px';
+    return button(label, { className: 'vct-chip', onclick: () => target.scrollIntoView({ behavior: 'smooth', block: 'start' }) });
+  }
+
+  /** Jump links in the top bar for whatever this page has. */
+  function pageContext(page) {
+    const slot = document.getElementById('vct-context');
+    if (!slot) return;
+    const chips = [];
+    if (page === 'event') {
+      chips.push(jumpChip('Key roles', document.getElementById('groupHeader1')), jumpChip('Non-key roles', document.getElementById('groupHeader2')));
+    } else if (page === 'role') {
+      chips.push(jumpChip('Applicants', document.getElementById('groupHeader1')), jumpChip('Schedule', document.getElementById('groupHeader2')));
+    } else if (page === 'person') {
+      chips.push(jumpChip('Personal info', document.getElementById('groupHeader1')), jumpChip('Assignments and history', document.querySelector('.tabContainer')));
+    } else if (page === 'dash') {
+      slot.classList.add('vct-context-programs');
+      chips.push(...programChips());
+    }
+    slot.append(...chips.filter(Boolean));
+  }
+
+  // ---------------------------------------------------------------- dashboard program links
+  function programChips() {
+    return [...document.querySelectorAll('[id^="groupHeader"]')].map((h) => {
+      const name = h.querySelector('a.grouping')?.textContent.replace(/\s+/g, ' ').trim();
+      if (!name) return null;
+      const count = (h.querySelector('.pull-right')?.textContent.match(/\d[\d,]*/) || [''])[0];
+      const b = jumpChip(name, h);
+      if (count) b.append(el('span', { className: 'vct-chip-count', textContent: count }));
+      return b;
+    }).filter(Boolean);
+  }
+  function dashJump() {
+    // Shown under the search box when the top bar is off (the top bar has its own copy).
+    const bar = document.getElementById('vct-dash-search') || dashContainer();
+    if (!bar) return;
+    const box = el('div', { id: 'vct-dash-jump', className: 'vct-toolbar' }, el('span', { className: 'vct-count', textContent: 'Jump to:' }), ...programChips());
+    bar.after(box);
+  }
+
+  // ---------------------------------------------------------------- resources card
+  function showResources() {
+    root.classList.remove('vct-resources-dismissed');
+    document.getElementById('vct-resources')?.classList.add('vct-forced');
+  }
+  function resourcesCard() {
+    if (document.getElementById('vct-resources')) return;
+    const help = headerMenus().find((m) => /help/i.test(m.label));
+    const links = (help?.items || []).map(proxyItem);
+    if (!links.length) return;
+    const close = button('×', { className: 'vct-close', title: 'Close' });
+    const never = el('input', { type: 'checkbox' });
+    const card = el('aside', { id: 'vct-resources' },
+      el('div', { className: 'vct-res-head' }, icon('help'), el('strong', { textContent: 'VMS resources' }), close),
+      el('ul', {}, ...links.map((a) => el('li', {}, a))),
+      el('label', { className: 'vct-res-never' }, never, ' Don’t show again'));
+    card.setAttribute('aria-label', 'VMS resources');
+    close.addEventListener('click', () => { card.classList.add('vct-closed'); card.classList.remove('vct-forced'); });
+    never.addEventListener('change', async () => {
+      await S.save({ resourcesDismissed: never.checked });
+      if (never.checked) card.classList.add('vct-closed');
+    });
+    document.body.append(card);
   }
 
   // ---------------------------------------------------------------- daily target
@@ -321,6 +499,8 @@
 
   function roleTabs() {
     const tabs = [...document.querySelectorAll('#applicantTabs > li > a')];
+    // VMS splits labels with <br> ("Applied but Assigned<br>Another Role"); keep a space when they go on one line.
+    for (const br of document.querySelectorAll('#applicantTabs br')) br.before(el('span', { className: 'vct-br', textContent: ' ' }));
     const update = () => {
       for (const a of tabs) a.classList.toggle('vct-empty', /\(\s*0\s*\)/.test(a.textContent));
     };
@@ -350,9 +530,15 @@
     if (!roles) {
       const url = new URL('/VMS/Events/EventDetails.aspx', location.origin);
       url.searchParams.set('ID', eventId);
-      const res = await fetch(url, { credentials: 'include' });
-      if (!res.ok) return;
-      const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+      let html;
+      try {
+        const res = await fetch(url, { credentials: 'include' });
+        if (!res.ok) return;
+        html = await res.text();
+      } catch {
+        return; // offline or VMS hiccup: just no prev/next links
+      }
+      const doc = new DOMParser().parseFromString(html, 'text/html');
       // Role names and IDs only, in the order the event page lists them.
       // VMS sorts each table by role name in the browser, so match that order: Key roles A to Z, then Non-key.
       roles = [...doc.querySelectorAll('#CurrentEvents table.EventRoleTable')].flatMap((t) =>

@@ -5,30 +5,56 @@
   const S = globalThis.VCT_SETTINGS;
   let settings = await S.load();
   const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => {
+    const n = Object.assign(document.createElement(tag), props);
+    n.append(...kids);
+    return n;
+  };
 
-  // ----- feature switches, grouped
+  // ----- feature switches: one per category, individual ones under "Advanced toggles"
   const host = $('features');
-  let group;
-  for (const f of S.FEATURES) {
-    if (f.group !== group) {
-      group = f.group;
-      const fs = document.createElement('fieldset');
-      const h = Object.assign(document.createElement('h2'), { textContent: group });
-      fs.append(h);
-      host.append(fs);
-    }
-    const label = Object.assign(document.createElement('label'), { className: 'row' });
-    const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: settings.features[f.key] });
+  const categories = el('div', { className: 'categories' });
+  const advanced = el('details', { className: 'advanced' }, el('summary', { textContent: 'Advanced toggles' }));
+  const groupBoxes = {};
+  const featureBoxes = {};
+
+  for (const group of S.GROUPS) {
+    const keys = S.FEATURES.filter((f) => f.group === group).map((f) => f.key);
+    const box = el('input', { type: 'checkbox', className: 'switch' });
     box.addEventListener('change', async () => {
-      settings.features[f.key] = box.checked;
+      for (const k of keys) settings.features[k] = box.checked;
+      paintSwitches();
       await S.save({ features: settings.features });
     });
-    const text = document.createElement('span');
-    text.append(f.label);
-    if (f.hint) text.append(Object.assign(document.createElement('small'), { textContent: f.hint }));
-    label.append(box, text);
-    host.lastElementChild.append(label);
+    groupBoxes[group] = { box, keys };
+    categories.append(el('label', { className: 'category' }, el('span', { textContent: group }), box));
+
+    const fs = el('fieldset', {}, el('h2', { textContent: group }));
+    for (const f of S.FEATURES.filter((x) => x.group === group)) {
+      const fb = el('input', { type: 'checkbox' });
+      fb.addEventListener('change', async () => {
+        settings.features[f.key] = fb.checked;
+        paintSwitches();
+        await S.save({ features: settings.features });
+      });
+      featureBoxes[f.key] = fb;
+      const text = el('span', {}, f.label);
+      if (f.hint) text.append(el('small', { textContent: f.hint }));
+      fs.append(el('label', { className: 'row' }, fb, text));
+    }
+    advanced.append(fs);
   }
+  host.append(categories, advanced);
+
+  function paintSwitches() {
+    for (const [k, fb] of Object.entries(featureBoxes)) fb.checked = settings.features[k];
+    for (const { box, keys } of Object.values(groupBoxes)) {
+      const on = keys.filter((k) => settings.features[k]).length;
+      box.checked = on === keys.length;
+      box.indeterminate = on > 0 && on < keys.length; // some, not all
+    }
+  }
+  paintSwitches();
 
   // ----- colors
   const modes = [...document.querySelectorAll('input[name="colorMode"]')];
@@ -77,8 +103,8 @@
     await saveColors();
   });
   $('reset-all').addEventListener('click', async () => {
-    // Keeps pinned events; resets switches and colors.
-    await S.save({ features: S.DEFAULTS.features, colorMode: S.DEFAULTS.colorMode, colors: S.DEFAULTS.colors });
+    // Keeps pinned events; resets switches, colors, and the resources card.
+    await S.save({ features: S.DEFAULTS.features, colorMode: S.DEFAULTS.colorMode, colors: S.DEFAULTS.colors, resourcesDismissed: false });
     location.reload();
   });
 

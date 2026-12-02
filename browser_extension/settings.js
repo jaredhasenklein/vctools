@@ -6,12 +6,15 @@
 (function () {
   /** Every feature switch, in the order the menu shows them. All are on by default. */
   const FEATURES = [
-    { key: 'improvedStyle', group: 'Look', label: 'Cleaner VMS style', hint: 'Wider pages, larger table text, tidier tables' },
-    { key: 'dailyMarks', group: 'Look', label: 'Daily target ✓ / ✗ marks', hint: 'Adds a mark to each day so color is not the only signal' },
-    { key: 'loading', group: 'Look', label: 'Loading indicator', hint: 'Shows progress while VMS loads the next page' },
-    { key: 'backToEvent', group: 'Look', label: 'Back to event button', hint: 'On role and report pages (shortcut: Alt+E)' },
+    { key: 'improvedStyle', group: 'Look and navigation', label: 'Cleaner VMS style', hint: 'Full-width pages, compact tables, one button style' },
+    { key: 'topBar', group: 'Look and navigation', label: 'Top bar', hint: 'Replaces the VMS header with a slim bar that follows the page' },
+    { key: 'dailyMarks', group: 'Look and navigation', label: 'Daily target ✓ / ✗ marks', hint: 'Adds a mark to each day so color is not the only signal' },
+    { key: 'loading', group: 'Look and navigation', label: 'Loading screen', hint: 'Shows while VMS loads the next page' },
+    { key: 'backToEvent', group: 'Look and navigation', label: 'Back to event button', hint: 'On role and report pages (shortcut: Alt+E)' },
+    { key: 'resources', group: 'Look and navigation', label: 'VMS resources card', hint: 'Help links in the lower right until you choose not to show it' },
 
     { key: 'dashSearch', group: 'Dashboard', label: 'Event search box' },
+    { key: 'dashJump', group: 'Dashboard', label: 'Jump to program links', hint: 'Only the programs you have events in' },
     { key: 'dashPins', group: 'Dashboard', label: 'Pinned events', hint: 'Star events to keep them at the top' },
     { key: 'dashNoScroll', group: 'Dashboard', label: 'Remove inner scroll boxes', hint: 'One page scroll, headers stay visible' },
     { key: 'dashOneLine', group: 'Dashboard', label: 'Event names on one line' },
@@ -41,6 +44,7 @@
     colorMode: 'custom', // 'custom' or 'original' (VMS's own green and yellow)
     colors: { ...DEFAULT_COLORS },
     pins: {}, // { eventId: { name, start } }
+    resourcesDismissed: false,
   };
 
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -56,12 +60,12 @@
     for (const [id, p] of Object.entries(s.pins || {})) {
       if (/^\d+$/.test(id) && typeof p?.name === 'string') pins[id] = { name: p.name.slice(0, 200), start: String(p.start || '').slice(0, 20) };
     }
-    return { features, colorMode: s.colorMode === 'original' ? 'original' : 'custom', colors, pins };
+    return { features, colorMode: s.colorMode === 'original' ? 'original' : 'custom', colors, pins, resourcesDismissed: s.resourcesDismissed === true };
   }
 
   async function load() {
     try {
-      return normalize(await chrome.storage.sync.get(['features', 'colorMode', 'colors', 'pins']));
+      return normalize(await chrome.storage.sync.get(['features', 'colorMode', 'colors', 'pins', 'resourcesDismissed']));
     } catch {
       return normalize({});
     }
@@ -79,5 +83,8 @@
     return L > 0.179 ? '#000000' : '#ffffff';
   }
 
-  globalThis.VCT_SETTINGS = { FEATURES, DEFAULTS, DEFAULT_COLORS, HEX, normalize, load, save, textOn };
+  /** Menu categories, in order: each switches every feature in its group. */
+  const GROUPS = [...new Set(FEATURES.map((f) => f.group))];
+
+  globalThis.VCT_SETTINGS = { FEATURES, GROUPS, DEFAULTS, DEFAULT_COLORS, HEX, normalize, load, save, textOn };
 })();
