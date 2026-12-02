@@ -21,6 +21,7 @@
             : /^\/vms\/?(default\.aspx)?$/.test(path) ? 'dash' : 'other';
 
   let settings = S.normalize({});
+  const moved = []; // VMS elements shown in the top bar (see moveIntoBar)
   root.classList.add(`vct-p-${PAGE}`);
 
   // Loading indicator first, so it covers the page while it is still arriving.
@@ -49,7 +50,7 @@
     root.style.setProperty('--vct-met-text', S.textOn(met));
     root.style.setProperty('--vct-notmet-text', S.textOn(notMet));
     root.classList.toggle('vct-resources-dismissed', settings.resourcesDismissed);
-    placeSearch();
+    placeMoved();
   }
 
   function onReady() {
@@ -164,17 +165,18 @@
       .map((a) => ({ label: a.textContent.replace(/\s+/g, ' ').trim(), items: [...a.nextElementSibling.querySelectorAll('a')] }));
   }
 
-  /** A menu item that follows the original header link (clicking it keeps VMS's own behavior, e.g. Log Out). */
+  /**
+   * A menu item for a VMS header link. It carries the link's own href and onclick, so a real
+   * click runs VMS's code in the page (postbacks such as Log Out can't be triggered from the extension).
+   */
   function proxyItem(orig) {
-    const text = orig.textContent.replace(/\s+/g, ' ').trim();
-    const href = orig.getAttribute('href') || '';
-    if (/^(https?:|mailto:|\/)/i.test(href)) {
-      const a = el('a', { href: orig.href, textContent: text });
-      if (orig.target) a.target = orig.target;
-      if (/^https?:/i.test(href) && new URL(orig.href).host !== location.host) { a.target = '_blank'; a.rel = 'noopener'; }
-      return a;
-    }
-    return button(text, { onclick: () => orig.click() });
+    const a = el('a', { textContent: orig.textContent.replace(/\s+/g, ' ').trim() });
+    const href = orig.getAttribute('href');
+    if (href) a.setAttribute('href', href);
+    const onclick = orig.getAttribute('onclick');
+    if (onclick) a.setAttribute('onclick', onclick);
+    if (/^https?:/i.test(href || '') && new URL(orig.href).host !== location.host) { a.target = '_blank'; a.rel = 'noopener'; }
+    return a;
   }
 
   function menu(label, iconName, items) {
@@ -186,19 +188,24 @@
     return d;
   }
 
-  let searchHome = null;
-  function placeSearch() {
-    const slot = document.getElementById('vct-search-slot');
-    const input = document.getElementById('SearchTextBox');
-    const btn = document.querySelector('a.searchButton');
-    if (!slot || !input) return;
-    if (!searchHome) {
-      searchHome = document.createComment('vct-search-home');
-      input.before(searchHome);
+  /**
+   * VMS elements shown in the top bar are moved there, not copied, so they keep working
+   * exactly as VMS built them (search, role target, volunteer tabs). Each remembers where
+   * it came from and goes back when the top bar is switched off.
+   */
+  function moveIntoBar(nodes, slot) {
+    for (const node of nodes.filter(Boolean)) {
+      const home = document.createComment('vct-home');
+      node.before(home);
+      moved.push({ node, slot, home });
     }
-    const parts = [input, btn].filter(Boolean);
-    if (settings.features.topBar) slot.append(...parts);
-    else searchHome.after(...parts);
+    placeMoved();
+  }
+  function placeMoved() {
+    for (const { node, slot, home } of moved) {
+      if (settings.features.topBar) slot.append(node);
+      else home.after(node);
+    }
   }
 
   function topBar() {
@@ -231,8 +238,9 @@
     const helpItems = help ? help.items.map(proxyItem) : [];
     helpItems.push(button('Show the resources card', { onclick: showResources }));
     right.append(menu('Help', 'help', helpItems));
-    const account = menus.find((m) => m !== help && m.items.some((a) => /log\s*out/i.test(a.textContent)));
-    if (account) right.append(menu('Account', 'account', account.items.map(proxyItem)));
+    const logout = [...document.querySelectorAll('header a')].find((a) => /log\s*out/i.test(a.textContent));
+    const accountBlock = logout?.closest('[id$="ET"]') || logout?.parentElement?.parentElement;
+    if (accountBlock) right.append(menu('Account', 'account', [...accountBlock.querySelectorAll('a')].map(proxyItem)));
 
     const main = el('div', { className: 'vct-bar-main' }, home, crumbs, context, right);
     bar.append(main);
@@ -256,8 +264,11 @@
       const sub = el('div', { className: 'vct-bar-sub' },
         el('span', { className: 'vct-sub-title' }, icon('role'), title?.textContent.trim() || ''),
         el('span', { id: 'vct-role-nav-slot' }),
+        el('span', { className: 'vct-role-controls' }),
         el('span', { className: 'vct-sub-context' }));
       bar.append(sub);
+      const controls = document.getElementById('TargetAssignmentsLabel')?.closest('.pull-right:not(.col-xs-16)');
+      setTimeout(() => moveIntoBar([controls], sub.querySelector('.vct-role-controls')), 0);
     }
 
     if (page === 'person' && info) {
@@ -266,15 +277,10 @@
       const nameNode = info.cloneNode(true);
       nameNode.className = 'vct-event-name';
       crumbs.replaceChildren(sep(), el('span', { className: 'vct-event-head' }, nameNode, el('span', { className: 'vct-event-meta' }, 'Volunteer Details')));
-      const tabs = [...document.querySelectorAll('.tabContainer .nav-tabs > li > a')];
-      const sub = el('div', { className: 'vct-bar-sub' }, el('span', { className: 'vct-sub-context' }));
-      for (const t of tabs) {
-        const b = button(t.textContent.trim(), { className: 'vct-subtab' });
-        b.setAttribute('aria-current', t.parentElement.classList.contains('active') ? 'page' : 'false');
-        b.addEventListener('click', () => t.click());
-        sub.append(b);
-      }
+      const tabsSlot = el('span', { className: 'vct-moved-tabs' });
+      const sub = el('div', { className: 'vct-bar-sub' }, tabsSlot, el('span', { className: 'vct-sub-context' }));
       bar.append(sub);
+      setTimeout(() => moveIntoBar([document.querySelector('.tabContainer > .nav-tabs')], tabsSlot), 0);
     }
 
     if (page === 'event' && info) {
@@ -301,7 +307,7 @@
     }
 
     form.prepend(bar);
-    placeSearch();
+    moveIntoBar([document.getElementById('SearchTextBox'), document.querySelector('a.searchButton')], search);
     // Sticky things below the bar line up with its real height (one or two rows).
     const setHeight = () => root.style.setProperty('--vct-bar-h', `${bar.offsetHeight}px`);
     if (window.ResizeObserver) new ResizeObserver(setHeight).observe(bar);

@@ -151,24 +151,24 @@ describe('top bar and resources', () => {
     <form id="Form1">
       <header><a href="/VMS/Default.aspx">My Dashboard</a><a href="/VMS/VolunteerFinder.aspx">Volunteer Finder</a>
         <a>Help</a><ul><li><a href="https://www.youtube.com/playlist">VMS Tutorials</a></li><li><a href="https://www.firstinspires.org/guide.pdf">User Guide</a></li></ul>
-        <a>Hello, Tester</a><ul><li><a href="mailto:volunteer@example.org">Feedback</a></li><li><a id="out" href="javascript:void(0)">Log Out</a></li></ul>
+        <div class="pull-right"><a>Hello, Tester</a></div><div id="UserNameET"><div><a href="mailto:volunteer@example.org">Feedback</a></div><div><a id="out" href="javascript:void(0)">Log Out</a></div></div>
       </header>
       <div class="pageTitle"><div class="breadcrumbs pull-left"><a href="/VMS/Default.aspx">My Dashboard</a><a href="/VMS/Events/EventDetails.aspx?ID=5">Ventura Regional</a></div>
         <div class="col-xs-4 pull-right"><div><input id="SearchTextBox"><a class="searchButton"></a></div></div><h1>Referee</h1></div>
       ${body}
     </form>`;
 
-  it('builds a page-aware bar, moves the search into it, and proxies Log Out', async () => {
+  it('builds a page-aware bar, moves the search into it, and offers Log Out', async () => {
     await loadPage('/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=9', shell('<div id="groupHeader1"></div><div id="groupHeader2"></div>'));
     const bar = document.getElementById('vct-topbar');
     expect(bar.querySelector('.vct-crumbs').textContent).toContain('Ventura Regional');
     expect(bar.querySelector('.vct-crumb-here').textContent).toBe('Referee');
     expect(bar.querySelector('#SearchTextBox')).not.toBeNull();
     expect([...bar.querySelectorAll('#vct-context .vct-chip')].map((b) => b.textContent)).toEqual(['Applicants', 'Schedule']);
-    let loggedOut = false;
-    document.getElementById('out').addEventListener('click', (e) => { e.preventDefault(); loggedOut = true; });
-    [...bar.querySelectorAll('.vct-menu-list button')].find((b) => b.textContent === 'Log Out').click();
-    expect(loggedOut).toBe(true);
+    // Account items carry VMS's own href, so a real click runs VMS's postback in the page.
+    const account = [...bar.querySelectorAll('.vct-menu')].find((m) => m.textContent.includes('Account'));
+    const logOut = [...account.querySelectorAll('a')].find((a) => a.textContent === 'Log Out');
+    expect(logOut.getAttribute('href')).toBe('javascript:void(0)');
     // Turning the bar off puts the search back where VMS had it.
     await chrome.storage.sync.set({ features: { topBar: false } });
     await settle(); await settle();
