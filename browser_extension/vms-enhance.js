@@ -138,7 +138,7 @@
     history: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4M12 8v4l3 2"/>',
     send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
     shirt: '<path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c0 2-2 3-4 3s-4-1-4-3z"/>',
-    hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9"/>',
+    pending: '<circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><path d="M12 7v5l3 2"/>',
     cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5M22 9v6"/>',
     userplus: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M19 8v6M16 11h6"/>',
     list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -496,7 +496,7 @@
   const REPORT_ICONS = [
     [/contact/i, 'mail'], [/assigned volunteers/i, 'users'], [/attendance/i, 'check'], [/consent/i, 'doc'],
     [/dietary|allerg/i, 'food'], [/judge/i, 'gavel'], [/badge/i, 'badge'], [/previous/i, 'history'],
-    [/invitation/i, 'send'], [/shirt/i, 'shirt'], [/tentative/i, 'hourglass'], [/training|certif/i, 'cap'],
+    [/invitation/i, 'send'], [/shirt/i, 'shirt'], [/tentative/i, 'pending'], [/training|certif/i, 'cap'],
     [/unassigned/i, 'userplus'], [/application/i, 'list'], [/years|alumni/i, 'award'],
   ];
   function reportCards() {
@@ -575,6 +575,18 @@
   function dashSearch() {
     const host = dashContainer();
     if (!host) return;
+    // Mark columns by header so CSS can size them (and hide Program when grouped by program).
+    const marks = { Program: 'vct-col-program', 'Start Date': 'vct-col-date', Days: 'vct-col-days' };
+    for (const t of dashTables()) {
+      for (const [name, cls] of Object.entries(marks)) {
+        const col = colIndex(t, name);
+        if (col >= 0) for (const row of t.rows) row.cells[col]?.classList.add(cls);
+      }
+      for (const r of t.tBodies[0].rows) {
+        const a = r.cells[0]?.querySelector('a');
+        if (a && !a.title) a.title = a.textContent.trim(); // full event name on hover when cut off
+      }
+    }
     const input = el('input', { type: 'search', className: 'vct-input', placeholder: 'Search your events by name' });
     input.setAttribute('aria-label', 'Search events');
     const count = el('span', { className: 'vct-count' });
