@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — VC Tools Integration
 
-> Last Updated: 2026-12-02 (1.4: VMS usability features and toolbar menu)
+> Last Updated: 2026-12-02 (1.4 submitted for review)
 > Not packaged with the extension. Copy fields from here into the Chrome Web Store Developer Dashboard.
 
 ## Store Listing
@@ -30,7 +30,7 @@ Getting around VMS
 - A Back to event button and a loading screen while VMS works.
 
 Easier to read
-- A cleaner, full-width VMS style with compact tables.
+- A cleaner, full-width VMS style with compact tables that fit your window.
 - Daily target colors you choose, colorblind-safe by default, with ✓ and ✗ marks so color is never the only signal.
 
 Every feature can be turned on or off from the extension's toolbar menu.
@@ -50,7 +50,7 @@ What's new
 v1.4
 - New toolbar menu: turn each feature on or off by category, with advanced options for each one. Replaces the style button in the top right
 - New top bar with the event name, tabs, search, and jump links for each page
-- Dashboard search, program links, and pinned events
+- Dashboard search, program links, and pinned events, with tables that fit any window size
 - Event page filters, progress bars, tighter rows, and report cards with icons
 - Role page previous / next links, target and applications menus, and clearer buttons
 - Report sorting, filtering, and row counts
@@ -150,9 +150,9 @@ The Chrome Web Store requires disclosing data the extension handles even when it
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.4 | 2026-12-02 | Toolbar menu with a switch for every feature, saved with Chrome sync (replaces the floating style button). Customizable, colorblind-safe daily target colors with ✓ / ✗ marks. Loading indicator. Dashboard search and pinned events. Event page jump bar, progress bars, and filters. Clearer role page buttons and tabs, previous / next role links. Person page sticky tabs. Report sort, filter, and row count. | Draft |
-| 1.3 | 2026-10-21 | Open in VC Tools on every report (others open on the home page). Reports keep accented names and symbols. Google Sheets keeps commas, quotes, and line breaks in one cell. Removed broad firstinspires.org access and an unused background script. Correct icon sizes. | Draft |
-| 1.2 | | Previous store version | Published |
+| 1.4 | 2026-12-02 | Toolbar menu with a switch for every feature, saved with Chrome sync (replaces the floating style button). Customizable, colorblind-safe daily target colors with ✓ / ✗ marks. Loading indicator. Dashboard search and pinned events. Event page jump bar, progress bars, and filters. Clearer role page buttons and tabs, previous / next role links. Person page sticky tabs. Report sort, filter, and row count. | Submitted for review |
+| 1.3 | 2026-10-21 | Open in VC Tools on every report (others open on the home page). Reports keep accented names and symbols. Google Sheets keeps commas, quotes, and line breaks in one cell. Removed broad firstinspires.org access and an unused background script. Correct icon sizes. | Published |
+| 1.2 | | Previous store version | Superseded |
 
 ## Review Notes
 
