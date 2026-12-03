@@ -253,16 +253,17 @@ html.vct-f-eventNoScroll.vct-p-event .groupDetailNoMargin1 thead th {
   background-color: #f2f4f7;
 }
 html.vct-f-eventNoScroll.vct-p-event:is(.vct-f-eventJumpBar, .vct-f-eventFilters) .groupDetailNoMargin1 thead th { top: calc(var(--vct-top) + 46px); }
-/* Event names: one line, cut with … when space runs out (full name on hover).
-   Table cells ignore max-width, so the limit goes on the link. */
+/* Dashboard tables fit the window at any width: fixed layout, names cut with … (full name on hover),
+   fixed widths for short columns. */
+html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] { table-layout: fixed; width: 100% !important; }
+html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] td { overflow: hidden; text-overflow: ellipsis; }
+html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] thead th,
+html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] thead th * { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] thead th { font-size: 12px; line-height: 1.2; padding: 4px 6px !important; }
+html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] thead th:first-child { width: 32%; }
 html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] td:first-child { white-space: nowrap; }
-html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] td:first-child > a {
-  display: inline-block;
-  max-width: clamp(200px, 30vw, 620px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: bottom;
-}
+html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] .vct-col-date { width: 100px; }
+html.vct-f-dashOneLine.vct-p-dash table[id^="EventsTable"] .vct-col-days { width: 56px; }
 /* Keep the page from spilling right: tables use the width they have. */
 html.vct-f-dashNoScroll.vct-p-dash .groupDetailNoMargin1 > table,
 html.vct-f-eventNoScroll.vct-p-event .groupDetailNoMargin1 > table { width: 100% !important; }
@@ -366,18 +367,11 @@ html.vct-f-reportToolbar #MainContent_btnExport {
 }
 
 #vct-report-bar { display: none; }
+/* Not sticky: the table scrolls inside its own box (.vct-report-scroll), and VMS wraps reports in a
+   scroll container that would pin the bar on top of the column headers. */
 html.vct-f-reportSort #vct-report-bar {
   display: flex;
-  position: sticky;
-  top: var(--vct-top);
-  left: 0; /* stays in view when the report scrolls sideways too */
-  z-index: 4;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  padding: 6px 8px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(4px);
-  border-radius: 6px;
+  padding: 4px 0;
 }
 html.vct-f-reportSort #MainContent_gv tr.vct-nomatch { display: none; }
 html.vct-f-reportSort #MainContent_gv th { cursor: pointer; user-select: none; }
@@ -678,3 +672,6 @@ html.vct-f-improvedStyle.vct-p-dash .secondarySection .btn-group { margin: 2px 0
 html.vct-f-improvedStyle .groupingOpen, html.vct-f-improvedStyle .groupingClosed { margin-top: 8px; }
 html.vct-f-improvedStyle .vct-toolbar { margin: 6px 0; }
 html.vct-f-improvedStyle .tab-content { padding-top: 8px; }
+
+/* Dashboard grouped by Program: the Program column repeats the group name, so drop it to save width. */
+html.vct-f-improvedStyle.vct-p-dash #MainContent_ProgramGroupDiv table[id^="EventsTable"] .vct-col-program { display: none; }
