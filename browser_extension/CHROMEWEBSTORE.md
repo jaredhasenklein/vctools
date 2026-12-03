@@ -12,27 +12,69 @@ VC Tools Integration
 Opens VMS reports in VC Tools or Google Sheets, and makes VMS easier to use: search, pins, filters, and clearer pages
 
 **Detailed Description**
-Open FIRST VMS reports in VC Tools or Google Sheets with one click, without downloading and re-uploading files.
+Open FIRST VMS reports in VC Tools or Google Sheets with one click, and make VMS faster and easier to use.
 
-On every VMS report page, the extension adds two buttons next to Export:
-Open in VC Tools: sends the report straight to the matching VC Tools page (Name Badges, Training and Certifications, Assigned Volunteers, Attendance & Event Planning). Any other report opens on the VC Tools home page, which shows every tool that can use it, including a searchable report viewer.
-Open in Google Sheets: copies the report and opens a new Google Sheet, ready to paste into cell A1. Commas, quotes, and multi-line comments stay in one cell.
+VC Tools (volunteer.systems) is a free set of tools for FIRST Volunteer Coordinators: name badges, volunteer rosters, training checks, meal and shirt counts, and a viewer for any report. This extension connects them to the Volunteer Management System (VMS) and cleans up VMS along the way.
 
-It also makes VMS easier to use. Click the extension's toolbar icon to switch each feature on or off:
-Dashboard: search your events, pin the ones you use, and scroll one page instead of nested boxes.
-Event page: jump between Key and Non-key roles, see progress toward targets, and filter to roles that need volunteers or have applicants.
-Role page: clearer action buttons, tidier tabs, and previous / next role links.
-Reports: sort, filter, and count rows on screen.
-Colorblind-safe daily target colors with your own hex codes, a loading indicator, and a cleaner overall style.
+Reports
+- ✨ Open in VC Tools, on every report: sends the report straight to the matching tool. Reports without a dedicated tool open on the VC Tools home page, which shows every tool that can use them.
+- 📊 Open in Google Sheets, on every report: copies the report and opens a new sheet, ready to paste into cell A1.
+- Sort by any column, filter rows, and see a row count, with the header always in view.
 
-How to use:
-1. Open your event in VMS and click All Reports.
-2. Open any report.
-3. Click Open in VC Tools or Open in Google Sheets.
+Getting around VMS
+- A slim top bar that shows where you are: the event name and dates, its tabs, and jump links for the page you're on, plus volunteer search, Help, and Account.
+- Dashboard: search your events, jump to a program, and pin the events you use most.
+- Event page: filter roles to those that need volunteers, have applicants, or are Key roles, hide hidden roles, and see progress toward each target. All Reports becomes a grid of cards with icons.
+- Role page: previous and next role links, the role target and "Allow volunteers to apply" in quick menus, and clearer action buttons, with the two Hide buttons marked as risky.
+- Volunteer page: tabs in the top bar that take you straight to the section.
+- A Back to event button and a loading screen while VMS works.
 
-Privacy: reports go straight from the VMS tab to the VC Tools tab in your browser and are deleted as soon as the tool reads them. The extension collects nothing and sends nothing to any server. VC Tools processes reports entirely in your browser.
+Easier to read
+- A cleaner, full-width VMS style with compact tables.
+- Daily target colors you choose, colorblind-safe by default, with ✓ and ✗ marks so color is never the only signal.
 
-VC Tools is a volunteer project and is not affiliated with or endorsed by FIRST. Questions and feedback: https://github.com/jaredhasenklein/vctools/issues
+Every feature can be turned on or off from the extension's toolbar menu.
+
+How to use
+1. Pin the extension and click its icon to choose your features.
+2. In VMS, open your event and click All Reports.
+3. Open any report and click Open in VC Tools or Open in Google Sheets.
+
+Privacy
+Reports go straight from your VMS tab to your VC Tools tab and are deleted as soon as the tool reads them. The page features never read or store volunteer details. Your settings and pinned events (event name and date) are saved with Chrome sync in your own browser profile. The extension sends nothing to any other server, and VC Tools processes reports entirely in your browser. Privacy policy: https://volunteer.systems/privacy
+
+VC Tools is a volunteer project and is not affiliated with or endorsed by FIRST. Questions or ideas: https://github.com/jaredhasenklein/vctools/issues
+
+What's new
+
+v1.4
+- New toolbar menu: turn each feature on or off by category, with advanced options for each one. Replaces the style button in the top right
+- New top bar with the event name, tabs, search, and jump links for each page
+- Dashboard search, program links, and pinned events
+- Event page filters, progress bars, tighter rows, and report cards with icons
+- Role page previous / next links, target and applications menus, and clearer buttons
+- Report sorting, filtering, and row counts
+- Customizable, colorblind-safe daily target colors with ✓ / ✗ marks
+- Cleaner full-width style, loading screen, Back to event button, and a VMS resources card with FIRST's help links
+
+v1.3
+- Open in VC Tools now appears on every report, not just four
+- Names with accents and symbols (like é or ™) now come through correctly
+- Google Sheets: values containing commas, quotes, or line breaks (like a list of team affiliations) now stay in one cell
+- Asks for less access: runs only on VMS, VC Tools, and Google Sheets pages
+- Fixed icon sizes
+
+v1.2
+- Fixed the improved style option appearing on FIRST websites outside VMS
+- Original VMS style is now the default
+
+v1.1
+- Added 📊 Open in Google Sheets to all reports
+- Added an optional improved VMS style that uses more of the screen (turn off with the style button in the top right)
+- Buttons now match the size of VMS's own buttons
+
+v1.0
+- Added ✨ buttons to VMS reports to open them in VC Tools
 
 **Category**
 Productivity
