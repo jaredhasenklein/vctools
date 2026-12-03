@@ -1,0 +1,92 @@
+// Settings shared by the toolbar menu (popup.js) and the VMS page script (vms-enhance.js).
+// Stored in chrome.storage.sync, so they follow the user's Chrome profile.
+// Nothing about volunteers is ever stored here: only on/off switches, two colors,
+// and the IDs and names of events the user pinned.
+
+(function () {
+  /** Every feature switch, in the order the menu shows them. All are on by default. */
+  const FEATURES = [
+    { key: 'improvedStyle', group: 'Look and navigation', label: 'Cleaner VMS style', hint: 'Full-width pages, compact tables, one button style' },
+    { key: 'topBar', group: 'Look and navigation', label: 'Top bar', hint: 'Replaces the VMS header with a slim bar that follows the page' },
+    { key: 'dailyMarks', group: 'Look and navigation', label: 'Daily target ✓ / ✗ marks', hint: 'Adds a mark to each day so color is not the only signal' },
+    { key: 'loading', group: 'Look and navigation', label: 'Loading screen', hint: 'Shows while VMS loads the next page' },
+    { key: 'backToEvent', group: 'Look and navigation', label: 'Back to event button', hint: 'On role and report pages (shortcut: Alt+E)' },
+    { key: 'badge', group: 'Look and navigation', label: 'VC Tools badge', hint: 'Small link in the lower right' },
+    { key: 'resources', group: 'Look and navigation', label: 'VMS resources card', hint: 'Help links in the lower right until you choose not to show it' },
+
+    { key: 'dashSearch', group: 'Dashboard', label: 'Event search box' },
+    { key: 'dashJump', group: 'Dashboard', label: 'Jump to program links', hint: 'Only the programs you have events in' },
+    { key: 'dashPins', group: 'Dashboard', label: 'Pinned events', hint: 'Star events to keep them at the top' },
+    { key: 'dashNoScroll', group: 'Dashboard', label: 'Remove inner scroll boxes', hint: 'One page scroll, headers stay visible' },
+    { key: 'dashOneLine', group: 'Dashboard', label: 'Event names on one line' },
+
+    { key: 'eventNoScroll', group: 'Event page', label: 'Remove inner scroll boxes' },
+    { key: 'eventJumpBar', group: 'Event page', label: 'Key / Non-key jump bar' },
+    { key: 'eventProgress', group: 'Event page', label: 'Progress bars', hint: 'Assigned vs target in each section header' },
+    { key: 'eventFilters', group: 'Event page', label: 'Role filters', hint: 'Needs volunteers, Has applicants, Key only, Hide hidden roles' },
+    { key: 'reportCards', group: 'Event page', label: 'Reports as cards', hint: 'The All Reports tab as a grid of cards with icons' },
+
+    { key: 'roleButtons', group: 'Role page', label: 'Clearer action buttons', hint: 'Icons, and the two Hide buttons marked as risky' },
+    { key: 'roleTabs', group: 'Role page', label: 'Tidier applicant tabs', hint: 'One-line labels, empty tabs greyed' },
+    { key: 'rolePrevNext', group: 'Role page', label: 'Previous / next role links' },
+
+    { key: 'personTabs', group: 'Person page', label: 'Sticky tabs and jump link' },
+    { key: 'personLegend', group: 'Person page', label: 'Readable legend', hint: 'Also greys out the broken Team Associations tab' },
+
+    { key: 'reportToolbar', group: 'Reports', label: 'Matching toolbar buttons' },
+    { key: 'reportSort', group: 'Reports', label: 'Sort, filter, and row count', hint: 'Rearranges what is on screen; stores nothing' },
+    { key: 'reportStickyHeader', group: 'Reports', label: 'Header stays visible' },
+  ];
+
+  /** Colorblind-safe defaults (Okabe-Ito blue and orange). */
+  const DEFAULT_COLORS = { met: '#0072B2', notMet: '#E69F00' };
+
+  const DEFAULTS = {
+    features: Object.fromEntries(FEATURES.map((f) => [f.key, true])),
+    colorMode: 'custom', // 'custom' or 'original' (VMS's own green and yellow)
+    colors: { ...DEFAULT_COLORS },
+    pins: {}, // { eventId: { name, start } }
+    resourcesDismissed: false,
+  };
+
+  const HEX = /^#[0-9a-f]{6}$/i;
+
+  /** Fill gaps and drop bad values, so old or hand-edited settings never break a page. */
+  function normalize(raw) {
+    const s = raw || {};
+    const features = { ...DEFAULTS.features };
+    for (const k of Object.keys(features)) if (typeof s.features?.[k] === 'boolean') features[k] = s.features[k];
+    const colors = { ...DEFAULT_COLORS };
+    for (const k of ['met', 'notMet']) if (HEX.test(s.colors?.[k] || '')) colors[k] = s.colors[k];
+    const pins = {};
+    for (const [id, p] of Object.entries(s.pins || {})) {
+      if (/^\d+$/.test(id) && typeof p?.name === 'string') pins[id] = { name: p.name.slice(0, 200), start: String(p.start || '').slice(0, 20) };
+    }
+    return { features, colorMode: s.colorMode === 'original' ? 'original' : 'custom', colors, pins, resourcesDismissed: s.resourcesDismissed === true };
+  }
+
+  async function load() {
+    try {
+      return normalize(await chrome.storage.sync.get(['features', 'colorMode', 'colors', 'pins', 'resourcesDismissed']));
+    } catch {
+      return normalize({});
+    }
+  }
+
+  function save(partial) {
+    return chrome.storage.sync.set(partial);
+  }
+
+  /** Black or white text, whichever reads better on a background color. */
+  function textOn(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+    return L > 0.179 ? '#000000' : '#ffffff';
+  }
+
+  /** Menu categories, in order: each switches every feature in its group. */
+  const GROUPS = [...new Set(FEATURES.map((f) => f.group))];
+
+  globalThis.VCT_SETTINGS = { FEATURES, GROUPS, DEFAULTS, DEFAULT_COLORS, HEX, normalize, load, save, textOn };
+})();
