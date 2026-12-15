@@ -125,6 +125,9 @@ about the Dashboard, not VMS.
 - Setting keys: enabled, scrollFix, layout, actionBar ("Persona menus"),
   overview ("Consolidated homepage"). Keep keys stable; rename labels only.
 
+- icons/: toolbar and store icons (PNG). Sources are store/icon.svg (128 and 48)
+  and store/icon16.svg (simplified for 16px); store/ is not packaged. Keep
+  FIRST's logo out of icons and store images.
 - CHROMEWEBSTORE.md: store listing, permission reasons, privacy answers, version
   history. Update it when the manifest, features, or data handling change, along
   with section 4 of privacy.html at the repo root.
