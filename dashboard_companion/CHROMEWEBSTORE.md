@@ -12,30 +12,36 @@ Dashboard Companion
 **Short Description** (132 max; matches manifest)
 Layout and navigation improvements for the FIRST Dashboard. Unofficial; not affiliated with FIRST.
 
-**Detailed Description**
+**Detailed Description** (plain text; paste as is)
+```text
 Puts your FIRST Dashboard events, teams, and menus in one place, with a top menu and a single scroll bar.
 
-Features
-- Consolidated homepage: your events (with roles, set up and tear down dates) and teams in one view, without switching persona. Longer lists get search, filters, and sorting.
-- Persona menus: each persona's Quick Actions, events, and teams in the top menu, on every page.
-- Compact layout and top nav: a top menu in place of the sidebar, with tighter spacing.
-- Event search: events in a compact list with the name, place, and dates in one row (cards on narrow windows).
-- Single scroll bar: only the page scrolls, with no scrolling areas inside it.
-- Browser Back returns from an event, team, or profile page to the homepage.
+FEATURES
+• Consolidated homepage: your events (with roles, set up and tear down dates) and teams in one view, without switching persona. Longer lists get search, filters, and sorting.
+• Persona menus: each persona's Quick Actions, events, and teams in the top menu, on every page.
+• Compact layout and top nav: a top menu in place of the sidebar, with tighter spacing.
+• Event search: events in a compact list with the name, place, and dates in one row (cards on narrow windows).
+• Single scroll bar: only the page scrolls, with no scrolling areas inside it.
+• Browser Back returns from an event, team, or profile page to the homepage.
 
 Each feature can be turned on or off from the toolbar menu or the button at the end of the top menu.
 
 You need your own FIRST account. The extension changes how the Dashboard looks and how you get around it. It never submits, saves, or changes anything for you.
 
-How to use
+HOW TO USE
 1. Install the extension and open the FIRST Dashboard (reload it if it was already open).
 2. Use the menus at the top to reach your events, teams, and profile.
 3. Click the extension's icon to choose your features.
 
-Privacy
-Your Dashboard information stays in your browser. The only thing saved outside it is your choice of on/off settings, which Chrome syncs to your own Google account if you use Chrome sync. There are no analytics, and nothing is sent to the developer. Privacy policy: https://volunteer.systems/privacy
+PRIVACY
+Your Dashboard information stays in your browser. The only thing saved outside it is your choice of on/off settings, which Chrome syncs to your own Google account if you use Chrome sync. There are no analytics, and nothing is sent to the developer.
+Privacy policy: https://volunteer.systems/privacy
 
-Dashboard Companion is a volunteer project and is not affiliated with or endorsed by FIRST. Questions or ideas: https://github.com/jaredhasenklein/vctools/issues
+SUPPORT
+Questions or ideas: https://github.com/jaredhasenklein/vctools/issues
+
+Dashboard Companion is a volunteer project and is not affiliated with or endorsed by FIRST.
+```
 
 **Category**
 Productivity
@@ -100,14 +106,12 @@ The extension requests the lists from FIRST's own site, the same requests the Da
 **Privacy Policy URL**: https://volunteer.systems/privacy (shared with VC Tools; source is `privacy.html`, section 4, in this repo)
 
 ## Test Instructions (for the reviewer)
-Reviewers can't see the features without signing in to FIRST. Paste this in the Test instructions tab. A test login is optional; enter it only in the store's own fields, never here.
+Plain text, kept under 500 characters.
+```text
+Signing in probably isn't needed to review this extension. It only changes the layout and navigation of one website, its only permission is storage, and the screenshots show each main feature before and after.
 
-> The extension works on the FIRST Dashboard, which needs a free FIRST account (create one at https://my.firstinspires.org).
-> 1. Sign in and open https://my.firstinspires.org/Dashboard/.
-> 2. The left sidebar is replaced by a top menu with one menu per persona (Event Volunteer, Team, Parent/Guardian, Class Pack).
-> 3. Open Event Volunteer > Volunteer for an Event. Events show as a list, and the page has one scroll bar.
-> 4. Click the round red button at the right end of the top menu and turn a feature off. The page reloads with FIRST's version of it.
-> A new account has no events or teams, so its home page shows FIRST's own welcome text. Accounts with events or teams see them together there.
+The changes appear only after sign-in. To see them live, register for a free account at https://my.firstinspires.org, then open https://my.firstinspires.org/Dashboard/. A new account has no events or teams, so those lists won't appear.
+```
 
 ## Distribution
 **Visibility**: Public
