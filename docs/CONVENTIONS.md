@@ -83,7 +83,12 @@ Every file upload uses the shared drop zone in `scripts/commonscripts.js`:
 - Role combining and the "Insert Common Abbreviations" rules live in `lib/badges/roles.js`.
 - The editor UI says "design" and "item" (not template/block) and shows variables by their friendly labels.
 
-## Browser extension
+## Dashboard Companion
+- Lives in `dashboard_companion/`; its conventions are in that folder's `CLAUDE.md`. It shares no code with `browser_extension/` or the site.
+- `bash tools/package-dashboard-companion.sh` builds its store zip.
+- `privacy.html` section 4 covers it. Keep that section, its manifest, and its `CHROMEWEBSTORE.md` in step.
+
+## Browser extension (VC Tools Integration)
 - Lives in `browser_extension/` (see its README). It hands reports to the site through `chrome.storage.local` (`csvData`, `csvFileName`, `targetTool`); `vctools-content.js` puts the file in the page's first CSV file input and fires `change`, so pages need no extension-specific code.
 - Reports without a dedicated tool go to the home page (`targetTool: 'index'`).
 - Bump `version` in `manifest.json` for every store upload, and keep `browser_extension/CHROMEWEBSTORE.md` (listing, permission justifications, privacy answers, version history) and `privacy.html` in step with the manifest.

@@ -1,0 +1,1080 @@
+/* Dashboard Companion styles. Every rule is scoped to a dc- class or
+   data-dc- attribute that our scripts add, so nothing changes unless the
+   matching feature is on.
+
+   Note on overflow: if one axis is hidden/auto, CSS turns `visible` on the
+   other axis into `auto`, which brings the scroll bar right back. FIRST's
+   pages set `overflow-x: hidden` on body, so we use `clip` for x instead:
+   it hides the same sideways spill without that side effect. */
+
+/* Scroll fix: boxes that used to scroll now grow. */
+[data-dc-flat] {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  max-height: none !important;
+  height: auto !important;
+}
+
+/* Scroll fix: child frames never scroll; their parent sizes them instead. */
+html.dc-frame,
+html.dc-frame body {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+iframe.dc-fit {
+  overflow: hidden !important;
+}
+
+/* ---- Layout ------------------------------------------------------------- */
+
+/* One accessibility widget: hide the copy that embeds load. */
+html.dc-layout-frame .uwy,
+html.dc-layout-frame [class*="userway"],
+html.dc-layout-frame [id*="userway"] {
+  display: none !important;
+}
+
+/* Compact header: logo + horizontal nav on one bar. */
+html.dc-layout .nav-bar-header {
+  padding: 6px 20px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  align-items: center !important;
+  gap: 24px;
+}
+html.dc-layout .nav-bar-header {
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  row-gap: 4px !important;
+  justify-content: flex-start !important;
+}
+html.dc-layout .nav-bar-header .logo-container {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  justify-content: flex-start !important;
+}
+html.dc-layout .nav-bar-header .logo-image {
+  height: 32px !important;
+  width: auto !important;
+}
+
+/* Sidebar hidden (kept in the page so its links still work). */
+html.dc-layout #sidebar {
+  display: none !important;
+}
+html.dc-layout .body-section-content {
+  padding-top: var(--dc-header-h, 52px) !important;
+}
+html.dc-layout .body-main-content,
+html.dc-layout footer#footer {
+  padding-left: 0 !important;
+}
+html.dc-layout .body-main-content {
+  min-height: 0 !important;
+}
+
+/* Full-width footer, less padding. */
+html.dc-layout footer#footer {
+  padding: 16px 24px !important;
+}
+html.dc-layout footer#footer .footer-container,
+html.dc-layout footer#footer .footer-top,
+html.dc-layout footer#footer .footer-divider,
+html.dc-layout footer#footer .footer-bottom {
+  max-width: none !important;
+  width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Footer always at the bottom, even while a page is loading. */
+html.dc-layout body {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 100vh !important;
+}
+html.dc-layout .body-section-content {
+  flex: 1 0 auto !important;
+  width: 100% !important;
+}
+html.dc-layout footer#footer {
+  flex-shrink: 0 !important;
+}
+
+/* Less wasted space on dashboard pages. */
+html.dc-layout .team-banner {
+  display: none !important;
+}
+html.dc-layout .body-main-content h1,
+html.dc-layout .body-main-content h2,
+html.dc-layout .body-main-content h3 {
+  margin-top: 12px !important;
+  margin-bottom: 8px !important;
+  line-height: 1.2 !important;
+}
+html.dc-layout .body-main-content .row.pl-20 {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+}
+html.dc-layout .body-main-content .team-content-2 {
+  padding-bottom: 12px !important;
+}
+
+/* Nav. */
+.dc-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font: 500 14px/1.2 Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.dc-spacer { flex: 1 1 auto; }
+.dc-nav-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #1a1a1a;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dc-nav-top:hover,
+.dc-dropdown.dc-open > .dc-nav-top {
+  background: #e8f1fa;
+  color: #0066b3;
+}
+/* The section you are in, in FIRST's sidebar highlight color. */
+.dc-nav-top[aria-current="page"] { background: #d6ecfb; color: #0066b3; }
+.dc-persona-menu > .dc-nav-top[aria-current="page"],
+.dc-persona-menu > .dc-nav-top[aria-current="page"]:hover {
+  background: #f1f4f7;
+  color: #1a1a1a;
+  box-shadow: inset 0 -3px 0 var(--dc-persona-color);
+}
+.dc-menu-loading { display: flex; justify-content: center; padding: 14px 0; }
+.dc-menu-loading .dc-spinner { width: 24px; height: 24px; border-width: 3px; }
+.dc-nav-top:focus-visible,
+.dc-nav-item:focus-visible {
+  outline: 2px solid #0066b3;
+  outline-offset: 1px;
+}
+.dc-caret { font-size: 11px; }
+.dc-dropdown { position: relative; }
+.dc-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 200px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #d9dee4;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  z-index: 10000;
+}
+.dc-user .dc-menu { left: auto; right: 0; }
+.dc-dropdown.dc-open .dc-menu { display: block; }
+.dc-nav-item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #1a1a1a;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dc-nav-item:hover { background: #f1f4f7; }
+.dc-nav-item[aria-checked="true"] { color: #0066b3; font-weight: 700; }
+.dc-user .dc-label {
+  text-transform: none;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Persona switcher: set apart from the other menus. */
+.dc-divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 8px;
+  background: #d9dee4;
+}
+.dc-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dc-persona-color, #9a989a);
+}
+.dc-persona > .dc-nav-top {
+  border: 1px solid #c9d1da;
+  padding: 6px 12px;
+  background: #f7f9fb;
+}
+.dc-eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  color: #5b6570;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.dc-persona .dc-label { font-weight: 700; }
+.dc-menu-note {
+  padding: 6px 10px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #eef1f4;
+  color: #5b6570;
+  font-size: 12px;
+  white-space: normal;
+  max-width: 260px;
+}
+.dc-persona-item {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Action bar: current persona's quick actions, pinned under the header. */
+.dc-actionbar {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 0 2px;
+  border-top: 3px solid var(--dc-persona-color, #9a989a);
+  font: 500 13px/1.2 Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.dc-actionbar[hidden] { display: none; }
+.dc-actionbar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 6px;
+  color: #1a1a1a;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dc-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid #0066b3;
+  border-radius: 6px;
+  background: #fff;
+  color: #0066b3;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dc-action:hover { background: #0066b3; color: #fff; }
+.dc-action:focus-visible { outline: 2px solid #0066b3; outline-offset: 1px; }
+.dc-ext { font-size: 11px; }
+
+/* The in-page Quick Actions block is replaced by the action bar. */
+html.dc-actionbar-on .space-row:has(> .quick-action-header) {
+  display: none !important;
+}
+
+/* ---- No flash of the original layout (see early.js) ---------------------- */
+html.dc-booting body {
+  visibility: hidden !important;
+}
+
+/* ---- Overview: one Dashboard home for every persona ------------------------ */
+/* FIRST's per-persona lists are replaced by the overview while it is on. */
+html.dc-overview-on :is(#VolunteersApp, #TeamsApp, #StudentsApp, #ClassPackApp) {
+  display: none !important;
+}
+.dc-overview {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 16px 24px 24px;
+  font: 400 14px/1.4 Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #1a1a1a;
+}
+.dc-overview.dc-ov-none,
+.dc-overview[hidden] { display: none !important; }
+.dc-ov-section {
+  margin: 0 0 16px;
+  background: #fff;
+  border: 1px solid #d9dee4;
+  border-top: 3px solid var(--dc-persona-color, #9a989a);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+.dc-ov-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  padding: 10px 14px;
+  font: 700 16px/1.2 Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}
+.dc-ov-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-right: 14px;
+}
+.dc-ov-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 10px;
+}
+.dc-ov-input {
+  height: 32px;
+  padding: 4px 8px;
+  border: 1px solid #c9d1da;
+  border-radius: 4px;
+  background: #fff;
+  color: #1a1a1a;
+  font: inherit;
+}
+.dc-ov-search { flex: 0 1 280px; min-width: 0; }
+.dc-ov-sort { margin: 0 0 0 auto; font-weight: 500; }
+.dc-ov-empty { color: #5b6570; text-align: center; }
+/* The row's name: a button that reads as a link. */
+.dc-ov-name {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0066b3;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.dc-ov-row:hover .dc-ov-name { text-decoration: underline; }
+.dc-ov-ready { color: #1b7f3b; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.dc-ov-missing--link { padding: 0; border: 0; background: transparent; cursor: pointer; font-family: inherit; }
+.dc-ov-missing--link:hover { text-decoration: underline; }
+:is(.dc-ov-name, .dc-ov-missing--link, .dc-ov-input):focus-visible { outline: 2px solid #0066b3; outline-offset: 2px; }
+
+/* One-time note on the home page (overview.js: movedTip). */
+.dc-tip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid #b9d4ea;
+  border-radius: 8px;
+  background: #f1f7fc;
+}
+.dc-tip-title { font-size: 16px; font-weight: 700; }
+.dc-tip-by { display: flex; align-items: center; gap: 8px; margin-top: 8px; --dc-badge-h: 22px; }
+.dc-tip-by .dc-flyout-icon { flex: 0 0 auto; }
+.dc-tip-by .dc-flyout-mark { font-size: 12px; }
+.dc-tip ul { margin: 4px 0 0; padding-left: 20px; }
+.dc-ov-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.dc-ov-table th {
+  padding: 6px 14px;
+  border-bottom: 1px solid #e6eaee;
+  color: #5b6570;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.dc-ov-table td {
+  padding: 8px 14px;
+  border-bottom: 1px solid #f0f2f4;
+  vertical-align: top;
+}
+.dc-ov-row { cursor: pointer; }
+.dc-ov-row:hover { background: #f5f8fb; }
+.dc-ov-row:last-child td { border-bottom: 0; }
+.dc-ov-sub { color: #5b6570; font-size: 13px; }
+.dc-ov-status {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #5b6570;
+}
+.dc-ov-status--assigned { color: #0066b3; }
+.dc-ov-missing {
+  --dc-persona-color: #b3261e; /* dot color */
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b3261e;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dc-ov-missing .dc-dot { width: 8px; height: 8px; }
+.dc-ov-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: #0066b3;
+  font: 700 16px/1.2 Roboto, "Helvetica Neue", Arial, sans-serif;
+  cursor: pointer;
+}
+.dc-nowrap { white-space: nowrap !important; }
+
+/* ---- Tables in FIRST's pages: size columns to their contents --------------- */
+html.dc-layout-frame table {
+  table-layout: auto !important;
+}
+html.dc-layout-frame table col,
+html.dc-layout-frame table :is(th, td) {
+  width: auto !important;
+}
+
+/* ---- Spacing in FIRST's pages ---------------------------------------------- */
+html.dc-layout-frame :is(h1, h2, h3) {
+  margin-top: 8px !important;
+  margin-bottom: 10px !important;
+  line-height: 1.25 !important;
+}
+html.dc-layout-frame .margin-top-40 { margin-top: 16px !important; }
+html.dc-layout-frame .margin-top-20 { margin-top: 10px !important; }
+html.dc-layout-frame .x_panel { padding: 10px 14px !important; }
+
+/* ---- My Invitations/Roles: roles as tiles ---------------------------------- */
+html.dc-layout-frame .ds-roles-invitation-page .panel:not(.dc-closed) > .panel-collapse {
+  display: block !important;
+  height: auto !important;
+}
+html.dc-layout-frame .ds-roles-invitation-page .panel-group .panel { margin-top: 10px !important; }
+html.dc-layout-frame .ds-roles-invitation-page .panel-heading {
+  padding: 8px 14px !important;
+  min-height: 0 !important;
+}
+html.dc-layout-frame .ds-roles-invitation-page .panel-heading * { font-size: 16px !important; }
+html.dc-layout-frame .ds-roles-invitation-page .panel-body { padding: 10px 14px !important; }
+html.dc-layout-frame .ds-roles-invitation-page :is(.empty-section, [class*="list__empty"]) {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 6px !important;
+  margin: 0 !important;
+}
+html.dc-layout-frame .ds-roles-invitation-page .empty-section h4 { margin: 4px 0 !important; }
+html.dc-layout-frame .ds-roles-invitation-page :is(.ds-accepted-team-roles-list, .ds-event-roles-list, .ds-guardian-roles-list) {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+html.dc-layout-frame .ds-roles-invitation-page :is(.ds-accepted-team-roles-list__item, .ds-event-roles-list__item) {
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border: 1px solid #d9dee4 !important;
+  border-radius: 8px !important;
+  background: #fff;
+}
+html.dc-layout-frame .ds-roles-invitation-page :is(.ds-accepted-team-roles-list__row, .ds-event-roles-list__row) {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 !important;
+}
+html.dc-layout-frame .ds-roles-invitation-page :is(.ds-accepted-team-roles-list__col, .ds-event-roles-list__col) {
+  width: auto !important;
+  float: none !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+}
+html.dc-layout-frame .ds-roles-invitation-page :is(.ds-accepted-team-roles-list__col, .ds-event-roles-list__col):first-child {
+  flex: 1 0 100%;
+}
+html.dc-layout-frame .ds-roles-invitation-page :is(.ds-accepted-team-roles-list__role-title, .ds-event-roles-list__role-title) {
+  margin: 0 0 4px !important;
+  font-size: 16px !important;
+}
+
+/* Section headers: blue with an up arrow while open, white with a down arrow
+   when closed (pages.js adds dc-closed). Our arrow replaces FIRST's image,
+   which follows its own one-at-a-time state. */
+html.dc-layout-frame .ds-roles-invitation-page .panel.dc-closed > .panel-collapse { display: none !important; }
+html.dc-layout-frame .ds-roles-invitation-page .panel:has(> .panel-collapse):not(.dc-closed) > .panel-heading {
+  background: #0066b3 !important;
+}
+html.dc-layout-frame .ds-roles-invitation-page .panel:has(> .panel-collapse):not(.dc-closed) > .panel-heading :is(a, span) {
+  color: #fff !important;
+}
+html.dc-layout-frame .ds-roles-invitation-page .panel:is(.dc-closed, :not(:has(> .panel-collapse))) > .panel-heading {
+  background: #fff !important;
+}
+html.dc-layout-frame .ds-roles-invitation-page .panel:is(.dc-closed, :not(:has(> .panel-collapse))) > .panel-heading :is(a, span) {
+  color: #231f20 !important;
+}
+html.dc-layout-frame .ds-roles-invitation-page .ds-consent-expand-chevron { display: none !important; }
+html.dc-layout-frame .ds-roles-invitation-page .ds-consent-panel-heading__expand::after {
+  content: "";
+  display: block;
+  width: 10px;
+  height: 10px;
+  margin: 5px 4px 0;
+  border-left: 2px solid currentColor;
+  border-top: 2px solid currentColor;
+  transform: rotate(45deg); /* up */
+}
+html.dc-layout-frame .ds-roles-invitation-page .panel:is(.dc-closed, :not(:has(> .panel-collapse))) .ds-consent-panel-heading__expand::after {
+  margin-top: -2px;
+  transform: rotate(225deg); /* down */
+}
+/* Options is on the left of a tile, so its menu opens to the right. */
+html.dc-layout-frame .ds-roles-invitation-page .dropdown-menu {
+  left: 0 !important;
+  right: auto !important;
+}
+
+/* While the extension switches persona, hide FIRST's "Choose Your Role"
+   screen it is clicking through (see DC.switchPersona). */
+html.dc-switching #RoleSelection {
+  visibility: hidden !important;
+}
+
+/* ---- One text size and font in FIRST's pages ------------------------------- */
+/* Everything except headings and heading-like elements, their contents, and
+   icon fonts. FIRST makes some headings out of other elements: title/heading
+   classes, or an inline font-size of large / x-large / xx-large (e.g. the
+   "Youth Protection" page heading is <label style="font-size:xx-large">). */
+html.dc-layout-frame body :where(p, li, td, th, dd, dt, label, span, div, a, small, strong, b, em, i, button, input, select, textarea, .form-control):not(:is(h1, h2, h3, h4, h5, h6, [class*="title"], [class*="heading"], [style*="large"]), :is(h1, h2, h3, h4, h5, h6, [class*="title"], [class*="heading"], [style*="large"]) *):not(.fa):not([class*="fa-"]):not([class*="glyphicon"]):not([class*="icon"]) {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-size: 14px !important;
+}
+html.dc-layout-frame :is(h1, h2, h3, h4, h5, h6) {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}
+
+/* ---- White page: no grey #F1F5F9 panels (marked by polish.js) -------------- */
+html.dc-layout [data-dc-bg="flat"],
+html.dc-layout-frame [data-dc-bg="flat"] {
+  background-color: #fff !important;
+}
+
+/* ---- Volunteer event page: compact ----------------------------------------- */
+html.dc-layout-frame .vol-role-info__header { padding: 12px 24px 0 !important; }
+html.dc-layout-frame .vol-role-info__intro { padding-top: 4px !important; }
+html.dc-layout-frame .vol-role-info__intro h1 { margin: 4px 0 6px !important; font-size: 24px !important; }
+html.dc-layout-frame .vol-role-info__actions { gap: 6px !important; align-items: stretch !important; }
+html.dc-layout-frame .vol-role-info__actions .ds-btn {
+  width: auto !important;
+  min-height: 0 !important;
+  padding: 6px 12px !important;
+  margin: 0 !important;
+}
+/* A tab strip with a single tab adds nothing. */
+html.dc-layout-frame .vol-role-info__tabs-wrap:not(:has(.vol-role-info__tab ~ .vol-role-info__tab)) {
+  display: none !important;
+}
+html.dc-layout-frame .vol-role-info__tabs-wrap { padding: 8px 24px !important; }
+html.dc-layout-frame .vol-role-info__tab-inner { padding: 6px 12px !important; min-height: 0 !important; }
+html.dc-layout-frame .vol-role-info__content { padding: 12px 24px 16px !important; }
+html.dc-layout-frame .vol-sections__header {
+  display: flex !important;
+  flex-direction: row !important; /* FIRST stacks title over buttons */
+  flex-wrap: wrap !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 0 8px !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  text-align: left !important;
+}
+html.dc-layout-frame .vol-sections__controls {
+  display: flex !important;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+html.dc-layout-frame .vol-sections__controls > * {
+  width: auto !important;
+  margin: 0 !important;
+}
+html.dc-layout-frame .vol-sections__title { margin: 0 !important; }
+html.dc-layout-frame .vol-sections__controls .ds-btn,
+html.dc-layout-frame .vol-sections__controls button {
+  min-height: 0 !important;
+  padding: 4px 10px !important;
+}
+html.dc-layout-frame .vol-accordion { margin-bottom: 6px !important; }
+html.dc-layout-frame .vol-accordion__header {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 6px 12px !important;
+}
+html.dc-layout-frame .vol-accordion__body { padding: 10px 12px !important; }
+
+/* ---- Persona menus in the top nav --------------------------------------------- */
+.dc-persona-menu > .dc-nav-top:hover,
+.dc-persona-menu.dc-open > .dc-nav-top {
+  background: #f5f7f9;
+  color: #1a1a1a;
+  box-shadow: inset 0 -2px 0 var(--dc-persona-color);
+}
+
+/* ---- "Enhanced by" flyout ---------------------------------------------------- */
+/* Positioned beside the accessibility button by flyout.js; these are fallbacks. */
+.dc-flyout {
+  position: fixed;
+  right: 78px;
+  bottom: 60px;
+  z-index: 2147483000;
+  font: 400 14px/1.4 Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.dc-flyout-btn {
+  --dc-badge-h: 35px; /* set to the accessibility button's height by flyout.js */
+  display: inline-flex;
+  width: auto;
+  align-items: center;
+  gap: 8px;
+  height: var(--dc-badge-h);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+.dc-flyout-btn:hover .dc-flyout-icon { background: #c4161d; }
+.dc-flyout-btn:focus-visible { outline: 2px solid #0066b3; outline-offset: 2px; }
+.dc-flyout-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--dc-badge-h);
+  height: var(--dc-badge-h);
+  border-radius: 50%;
+  background: #ed1c24; /* FIRST red; the accessibility button is blue */
+  color: #fff;
+}
+.dc-flyout-mark { font-size: 16px; line-height: 1; }
+.dc-flyout-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: 330px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #d9dee4;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  color: #1a1a1a;
+}
+.dc-flyout-panel[hidden] { display: none; }
+/* In the top nav: smaller, with the panel below it. */
+.dc-flyout--nav { position: relative; right: auto; bottom: auto; z-index: 10000; flex: 0 0 auto; margin-left: 4px; }
+.dc-flyout--nav .dc-flyout-btn { --dc-badge-h: 26px; box-shadow: none; }
+/* Always across the bottom of the window (flyout.js). */
+.dc-bar {
+  --dc-badge-h: 16px;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1029; /* under the header, menus and FIRST's dialogs */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 24px;
+  border-top: 1px solid #d9dee4;
+  background: rgba(255, 255, 255, 0.95);
+  color: #3c4650;
+  font: 500 12px/1 Roboto, "Helvetica Neue", Arial, sans-serif;
+  pointer-events: none;
+}
+.dc-bar .dc-flyout-mark { font-size: 9px; }
+html.dc-has-bar body { padding-bottom: 24px !important; }
+@media print { .dc-bar { display: none; } html.dc-has-bar body { padding-bottom: 0 !important; } }
+.dc-flyout-warning {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-left: 3px solid #e0a100;
+  border-radius: 4px;
+  background: #fff8e1;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.dc-flyout--nav .dc-flyout-panel { top: calc(100% + 10px); bottom: auto; }
+html.dc-nav-compact .dc-flyout--nav .dc-flyout-panel {
+  position: static;
+  width: auto;
+  margin-top: 8px;
+  box-shadow: none;
+}
+html.dc-nav-compact .dc-flyout--nav { margin: 6px 12px 0; }
+.dc-flyout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0;
+}
+.dc-flyout-row--master {
+  margin-top: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eef1f4;
+}
+.dc-flyout-row--off { color: #9aa3ad; }
+.dc-flyout-title { font-weight: 700; }
+.dc-flyout-note { margin-top: 10px; color: #5b6570; font-size: 12px; }
+
+/* On/off switch. */
+.dc-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #c9d1da;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.dc-switch[aria-checked="true"] { background: #0066b3; }
+.dc-switch:disabled { opacity: 0.5; cursor: default; }
+.dc-switch:focus-visible { outline: 2px solid #0066b3; outline-offset: 2px; }
+.dc-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+.dc-switch[aria-checked="true"] .dc-switch-knob { transform: translateX(16px); }
+
+/* ---- Pop-ups inside frames: dim the whole page (see polish.js) ------------- */
+html.dc-modal-open body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5); /* matches Bootstrap's .modal-backdrop.in */
+  z-index: 1031; /* above the fixed header (1030) */
+}
+html.dc-modal-open #appFrame {
+  position: relative;
+  z-index: 1032; /* the frame (with FIRST's own backdrop) sits above our dimmer */
+}
+html.dc-modal-open .nav-bar-header { z-index: 1030 !important; }
+
+/* ---- FIRST in italics, as FIRST writes its name ------------------------------ */
+.dc-first { font-style: italic; }
+
+/* ---- Loading overlay while a settings change reloads the page -------------- */
+.dc-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.7);
+}
+.dc-spinner {
+  width: 48px;
+  height: 48px;
+  border: 5px solid #d9dee4;
+  border-top-color: #ed1c24;
+  border-radius: 50%;
+  animation: dc-spin 0.8s linear infinite;
+}
+@keyframes dc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .dc-spinner { animation-duration: 2.4s; }
+}
+
+/* Only one wheel at a time: hide FIRST's blue loader while our red one shows
+   (and briefly after; see DC.holdFirstLoader). */
+html:has(> body > .dc-loading) .loader-wrapper,
+html:has(.dc-overview:not([hidden]) .dc-ov-loading) .loader-wrapper,
+html.dc-hold-loader .loader-wrapper {
+  visibility: hidden !important;
+}
+
+/* ---- Profile pages (My Profile, Demographics, Acknowledgement Forms, ...) --- */
+/* Tighter spacing and smaller titles. */
+html.dc-layout-frame .ds-profile-wizard-main-title {
+  margin: 4px 0 8px !important;
+  padding: 0 !important;
+  font-size: 26px !important;
+}
+html.dc-layout-frame .ds-wizard-inpage-subtitle {
+  height: auto !important;
+  margin: 0 0 8px !important;
+  font-size: 22px !important;
+}
+html.dc-layout-frame .ds-profile-wizard-tabs { margin: 0 0 12px !important; }
+html.dc-layout-frame .ds-profile-wizard-tabs__tab {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 6px 10px !important;
+}
+html.dc-layout-frame .ds-profile-page { padding: 6px 0 12px !important; }
+html.dc-layout-frame .ds-profile-page .form-group { margin-bottom: 12px !important; }
+html.dc-layout-frame .ds-profile-page .margin-top-30 { margin-top: 12px !important; }
+html.dc-layout-frame .ds-profile-page .x_panel { margin-bottom: 12px !important; }
+html.dc-layout-frame .ds-profile-page .btnBack_btnNext { margin-top: 12px !important; }
+
+/* Less rounding: FIRST uses 6–8px corners on fields, buttons and blocks. */
+html.dc-layout-frame .ds-profile-page :is(.ds-custom-select__trigger, .ds-btn, .btn,
+  [class*="program_block"], .margin-top-5, input, select, textarea, .form-control) {
+  border-radius: 4px !important;
+}
+
+/* Accordions (Acknowledgement Forms, My Invitations/Roles, ...): FIRST's are
+   66px tall with 12px corners and 24px gaps. */
+html.dc-layout-frame .ds-consent-accordion-row { margin-top: 4px !important; }
+html.dc-layout-frame .panel-group { margin-bottom: 8px !important; }
+html.dc-layout-frame .panel-group .panel {
+  margin: 0 0 6px !important;
+  border-radius: 4px !important;
+}
+html.dc-layout-frame .panel-group .panel-heading {
+  height: auto !important;
+  min-height: 0 !important;
+  border-radius: 4px !important;
+}
+html.dc-layout-frame .panel-group .panel-heading :is(.panel-title, .panel-title a, h4) {
+  margin: 0 !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+  line-height: 1.3 !important;
+}
+
+/* ---- Nav icons, carets, menu sections -------------------------------------- */
+.dc-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  vertical-align: -3px;
+  margin-right: 8px;
+}
+.dc-nav-top .dc-icon { margin-right: 0; }
+/* FIRST's button icons are white (drawn for blue buttons). */
+.dc-icon--dark { filter: brightness(0); opacity: 0.8; }
+.dc-action .dc-icon--dark { filter: none; opacity: 1; }
+.dc-action { background: #0066b3; color: #fff; }
+.dc-action:hover { background: #00508c; }
+
+/* Caret: a chevron drawn with borders, larger than the old ▾ text. */
+.dc-caret {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: -3px 2px 0 2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  font-size: 0;
+  transition: transform 0.15s;
+}
+.dc-dropdown.dc-open .dc-caret { transform: rotate(225deg); margin-top: 3px; }
+
+.dc-nav-item { display: flex !important; align-items: center; }
+.dc-menu-sep { height: 1px; margin: 6px 4px; background: #e6eaee; }
+
+/* ---- Dashboard overview: loading ------------------------------------------- */
+.dc-ov-loading {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+/* ---- Menu labels: one inline unit (keeps spaces around italic FIRST) ------- */
+.dc-text { display: inline; white-space: inherit; }
+
+/* Menus size to their content (so labels stay on one line), within limits.
+   overflow stays visible so side flyouts aren't clipped. */
+.dc-menu {
+  width: max-content;
+  max-width: min(360px, 90vw);
+  overflow: visible;
+}
+
+/* Menus that would run off the right edge open leftward (DC.keepOnScreen). */
+.dc-menu--flip { left: auto !important; right: 0 !important; }
+
+/* ---- Side flyouts for each event / team ---------------------------------------- */
+.dc-submenu { position: relative; }
+.dc-submenu-trigger {
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 340px;
+  white-space: normal !important;
+}
+.dc-submenu-trigger .dc-text { flex: 1 1 auto; min-width: 0; }
+.dc-chevron-right {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-top: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.dc-submenu.dc-sub-open > .dc-submenu-trigger { background: #f1f4f7; }
+.dc-submenu-list {
+  display: none;
+  position: absolute;
+  top: -7px;
+  left: calc(100% + 6px);
+  min-width: 230px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #d9dee4;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  z-index: 10001;
+}
+/* Hover gap bridge so the flyout doesn't close crossing the 6px gap. */
+.dc-submenu-list::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -8px;
+  width: 8px;
+}
+.dc-submenu.dc-sub-open > .dc-submenu-list { display: block; }
+.dc-submenu-list--flip { left: auto; right: calc(100% + 6px); }
+.dc-submenu-list--flip::before { left: auto; right: -8px; }
+
+/* ---- Header: no FIRST hamburger or title (the nav's home item is "My Dashboard") */
+html.dc-layout .nav-bar-header .hamburger-menu { display: none !important; }
+/* In narrow windows FIRST moves your name and picture here from the sidebar;
+   our menu already has the name. FIRST also clips the header there, which would
+   cut off our menus. */
+html.dc-layout .nav-bar-header .user { display: none !important; }
+html.dc-layout .nav-bar-header { overflow: visible !important; }
+html.dc-layout .nav-bar-header .logo-container { order: 1; }
+html.dc-layout .nav-bar-header .mobile-menu-title { display: none !important; }
+html.dc-layout .nav-bar-header .dc-nav-toggle { order: 3; }
+html.dc-layout .nav-bar-header .dc-nav { order: 4; }
+html.dc-layout .nav-bar-header .dc-actionbar { order: 5; }
+
+/* ---- Narrow windows: nav behind a menu button ---------------------------------- */
+.dc-nav-toggle {
+  display: none;
+  margin-left: auto;
+  padding: 6px;
+  border: 1px solid #c9d1da;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+.dc-nav-toggle .dc-icon { margin: 0; width: 20px; height: 20px; }
+html.dc-nav-compact .dc-nav-toggle { display: inline-flex; }
+html.dc-nav-compact .dc-nav { display: none; }
+html.dc-nav-compact.dc-nav-open .dc-nav {
+  display: flex;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  box-sizing: border-box;
+  max-height: calc(100vh - var(--dc-header-h, 52px) - 24px); /* 24px: the bar at the bottom */
+  overflow-y: auto;
+  padding: 8px 12px 12px;
+  background: #fff;
+  border-bottom: 1px solid #d9dee4;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+html.dc-nav-compact .dc-nav .dc-divider,
+html.dc-nav-compact .dc-nav .dc-spacer { display: none; }
+html.dc-nav-compact .dc-nav .dc-nav-top { width: 100%; justify-content: flex-start; }
+html.dc-nav-compact .dc-nav .dc-nav-top .dc-caret { margin-left: auto; }
+/* Menus and flyouts open inline, indented, instead of floating. */
+html.dc-nav-compact .dc-nav :is(.dc-menu, .dc-submenu-list) {
+  position: static;
+  margin: 2px 0 6px 16px;
+  box-shadow: none;
+  border: 0;
+  border-left: 2px solid #e6eaee;
+  border-radius: 0;
+  padding: 0 0 0 6px;
+}
+html.dc-nav-compact .dc-nav .dc-submenu-list::before { display: none; }
+html.dc-nav-compact .dc-nav .dc-chevron-right { transform: rotate(135deg); }
+html.dc-nav-compact .dc-nav .dc-submenu-trigger { max-width: none; }
+
+/* ---- While a row opens: hide the Dashboard home behind a spinner ------------- */
+html.dc-navigating .body-main-content > :not(#appFrame) { visibility: hidden !important; }
+
+/* ---- No white line under the footer ------------------------------------------- */
+/* The page ends a pixel below the footer (rounding). Paint anything past the
+   body the footer's black, so no white line shows when scrolled to the end. */
+html.dc-layout { background: #000 !important; }
+html.dc-layout body { background-color: #fff; }
+
+/* ---- "More" menu: nav items that don't fit ------------------------------------ */
+.dc-more[hidden] { display: none !important; }
+.dc-more > .dc-menu { min-width: 240px; }
+.dc-more-list { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+.dc-more-list .dc-nav-top { width: 100%; justify-content: flex-start; }
+.dc-more-list .dc-nav-top .dc-caret { margin-left: auto; }
+/* Menus and flyouts inside More open inline, indented. */
+.dc-more-list :is(.dc-menu, .dc-submenu-list) {
+  position: static;
+  width: auto;
+  margin: 2px 0 6px 16px;
+  box-shadow: none;
+  border: 0;
+  border-left: 2px solid #e6eaee;
+  border-radius: 0;
+  padding: 0 0 0 6px;
+}
+.dc-more-list .dc-submenu-list::before { display: none; }
+.dc-more-list .dc-chevron-right { transform: rotate(135deg); }
+
+/* ---- Event and team rows: status / program beside the name -------------------- */
+.dc-submenu-trigger .dc-row-main { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.dc-row-meta {
+  color: #5b6570;
+  font-size: 12px;
+  font-weight: 400;
+}
+.dc-row-meta--assigned { color: #0066b3; font-weight: 500; }
+
+/* Flyout: label with help text under it. */
+.dc-flyout-text { display: flex; flex-direction: column; gap: 2px; }
+.dc-flyout-help { color: #5b6570; font-size: 12px; font-weight: 400; line-height: 1.35; }
+.dc-flyout-row--off .dc-flyout-help { color: #b5bcc4; }
+.dc-flyout-row { align-items: flex-start; }
+.dc-flyout-row .dc-switch { margin-top: 2px; }

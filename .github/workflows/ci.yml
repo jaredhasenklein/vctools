@@ -15,10 +15,21 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
-      - name: Build the extension zip
+      - name: Build the VC Tools Integration zip
         run: bash tools/package-extension.sh
       - uses: actions/upload-artifact@v4
         with:
           name: chrome-web-store-upload
-          path: dist/*.zip
+          path: dist/vc-tools-integration-*.zip
+          if-no-files-found: error
+      - name: Build the Dashboard Companion zip
+        id: companion
+        run: |
+          bash tools/package-dashboard-companion.sh
+          echo "name=$(basename dist/dashboard-companion-v*.zip .zip)" >> "$GITHUB_OUTPUT"
+      # GitHub zips the folder itself, so the download is the zip to upload.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.companion.outputs.name }}
+          path: dist/dashboard-companion/
           if-no-files-found: error

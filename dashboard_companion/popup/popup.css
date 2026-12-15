@@ -1,0 +1,7 @@
+body { font: 14px system-ui, sans-serif; width: 280px; margin: 12px; }
+h1 { font-size: 15px; margin: 0 0 10px; }
+.row { margin: 8px 0; }
+label { display: block; font-weight: 500; }
+.help { margin: 2px 0 0 22px; color: #5b6570; font-size: 12px; }
+.note { color: #666; font-size: 12px; margin: 8px 0 0; }
+.warning { margin: 0 0 10px; padding: 8px 10px; border-left: 3px solid #e0a100; border-radius: 4px; background: #fff8e1; font-size: 12px; line-height: 1.4; }

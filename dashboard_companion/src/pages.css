@@ -1,0 +1,595 @@
+/* Page-by-page tightening inside FIRST's pages (part of "Compact layout and
+   top nav"). One section per page; every rule needs html.dc-layout-frame, so
+   turning the setting off restores FIRST's version.
+
+   Screen only: FIRST's print output (e.g. Print Roster) must not change.
+
+   Conventions:
+   - FIRST sets many sizes inline, so most rules need !important.
+   - Never put !important on display: flex/grid. FIRST hides parts of its pages
+     with inline display: none (e.g. the school address fields), and an
+     !important display would reveal them.
+   - :not(#dc-0) adds specificity, to beat the 14px text rule in companion.css.
+     No element has that id. */
+@media screen {
+
+/* ==== Same left edge and title size on every page ============================ */
+/* FIRST's pages start 8px to 60px from the edge; 24px is what most of ours use. */
+html.dc-layout-frame .body-content:has(> .view-create-team) { margin: 0 !important; padding: 8px 24px 16px !important; width: auto !important; }
+html.dc-layout-frame .youth-registration-header-container { padding-left: 24px !important; padding-right: 24px !important; }
+html.dc-layout-frame .row.p-lr-50.team-details-header { margin-left: 0 !important; margin-right: 0 !important; }
+html.dc-layout-frame .row.p-lr-50.team-details-header .p-lr-0 { padding-left: 0 !important; padding-right: 0 !important; margin-top: 0 !important; }
+html.dc-layout-frame .view-create-team h1:not([class*="title"]),
+html.dc-layout-frame .youth-registration-header-container h1,
+html.dc-layout-frame .row.p-lr-50.team-details-header h2 { font-size: 24px !important; }
+html.dc-layout-frame .ds-roles-invitation-page .ds-wizard-inpage-banner-title-text,
+html.dc-layout-frame .youth-registration-header-container h2 { font-size: 22px !important; }
+
+/* ==== Team page (/Teams/Wizard/EditTeam) ==================================== */
+
+/* Header: name, number, program, details and status share rows; the buttons
+   sit side by side. */
+html.dc-layout-frame .team-details-header { padding: 8px 24px 0 !important; gap: 4px !important; }
+html.dc-layout-frame .team-header-section {
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px 24px !important;
+  margin: 0 !important;
+  padding: 4px 0 8px !important;
+}
+html.dc-layout-frame .team-header-details {
+  flex: 1 1 560px !important;
+  flex-flow: row wrap !important;
+  align-items: center !important;
+  gap: 6px 24px !important;
+  width: auto !important;
+  min-width: 0;
+}
+html.dc-layout-frame .team-header-details > div {
+  width: auto !important;
+  flex: 0 1 auto !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  row-gap: 4px !important;
+}
+html.dc-layout-frame .team-heading { gap: 14px !important; }
+html.dc-layout-frame .team-heading .heading:not(#dc-0) {
+  font-size: 24px !important;
+  line-height: 1.2 !important;
+  height: auto !important;
+  padding: 0 !important;
+}
+html.dc-layout-frame .team-heading img { height: 40px !important; width: auto !important; }
+html.dc-layout-frame .team-heading .border-section,
+html.dc-layout-frame .team-heading .right-border { height: 28px !important; }
+html.dc-layout-frame .team-heading .border-section {
+  align-self: center !important;
+  align-items: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.dc-layout-frame .team-header-details .basic-info { gap: 10px !important; }
+html.dc-layout-frame .team-header-details .basic-info .info { gap: 10px !important; }
+html.dc-layout-frame .event-ready-section {
+  padding: 0 !important;
+  background: transparent !important;
+}
+html.dc-layout-frame .participation-section { align-items: center !important; }
+html.dc-layout-frame .participation-section :is(input, label) { margin: 0 !important; }
+html.dc-layout-frame .season-secured-badge { padding: 4px 10px !important; }
+html.dc-layout-frame .team-header-btns {
+  flex: 0 1 auto !important;
+  flex-flow: row wrap !important;
+  gap: 8px !important;
+  width: auto !important;
+}
+html.dc-layout-frame .team-header-btns .ds-btn {
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 6px 12px !important;
+}
+
+/* Tabs: one even row. */
+html.dc-layout-frame .tabs-group { gap: 8px !important; margin: 0 !important; padding: 0 !important; }
+html.dc-layout-frame .tabs-group .team-tab-container {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  margin: 0 !important;
+}
+html.dc-layout-frame .tabs-group .tab-btn { padding: 6px 8px !important; height: auto !important; min-height: 0 !important; }
+
+/* Tab contents: heading and Expand All / Close All on one line. */
+html.dc-layout-frame .team-content {
+  flex-flow: row wrap !important;
+  margin: 0 !important;
+  padding: 8px 24px 16px !important;
+  gap: 8px 12px !important;
+  align-items: center !important;
+}
+html.dc-layout-frame .team-content > * { flex: 1 1 100%; }
+html.dc-layout-frame .team-content > h3 { flex: 1 1 auto !important; width: auto !important; margin: 0 !important; }
+html.dc-layout-frame .expand-close-section {
+  display: flex;
+  flex: 0 1 auto !important;
+  flex-wrap: wrap;
+  gap: 6px !important;
+  width: auto !important;
+  margin: 0 !important;
+}
+html.dc-layout-frame .team-content .ds-btn {
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 6px 12px !important;
+}
+html.dc-layout-frame .expand-close-section .ds-btn { margin: 0 !important; }
+html.dc-layout-frame .accordion-custom { padding: 0 !important; gap: 8px !important; }
+html.dc-layout-frame .accordion-item-custom {
+  width: 100% !important;
+  margin: 0 !important;
+  border-radius: 4px !important;
+  gap: 0 !important;
+}
+html.dc-layout-frame .accordion-header-custom {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 2px 14px !important;
+  border-radius: 3px 3px 0 0 !important;
+}
+html.dc-layout-frame .accordion-header-custom .accordion-title:not(#dc-0) { font-size: 16px !important; }
+html.dc-layout-frame .accordion-header-custom .accordion-icon { transform: scale(0.75); }
+html.dc-layout-frame .accordion-body-section { padding: 12px 14px 14px !important; gap: 10px 24px !important; }
+html.dc-layout-frame .team-content .form-field-group { gap: 4px !important; margin: 0 !important; }
+html.dc-layout-frame .team-content .form-field-group :is(h4, .field-info) { margin: 0 !important; }
+html.dc-layout-frame .team-content :is(input.form-control-field, select.ds-select__field):not([type="radio"], [type="checkbox"]) {
+  height: 34px !important;
+  min-height: 0 !important;
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
+html.dc-layout-frame .team-content .participation-section {
+  display: flex;
+  gap: 8px !important;
+}
+html.dc-layout-frame .team-content .participation-section input { flex: 0 0 auto; height: 16px !important; }
+
+/* Team Information: two columns of fields. */
+@media (min-width: 900px) {
+  html.dc-layout-frame #tab-info .accordion-body-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start !important;
+  }
+  html.dc-layout-frame #tab-info .accordion-body-section > * { width: 100% !important; }
+  html.dc-layout-frame #tab-info .accordion-body-section > :is(.accordion-body-list-section, .accordion-bottom-section) {
+    grid-column: 1 / -1;
+  }
+  /* The public email box belongs under its own explanation, not under the
+     website; mentoring fills the space below the website. */
+  html.dc-layout-frame #tab-info .accordion-body-section > :is(:has(> .participation-section #FlagEnableTeamPublicEmail), :has(> #TeamPublicEmail)) {
+    grid-column: 2;
+  }
+  html.dc-layout-frame #tab-info .accordion-body-section > :has(> #MentorSection) { grid-column: 1; grid-row: 3 / span 2; }
+  /* Each organization or sponsor: fields side by side. */
+  html.dc-layout-frame #tab-info .accordion-right-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 24px !important;
+  }
+  html.dc-layout-frame #tab-info .accordion-right-section > * { width: 100% !important; }
+  html.dc-layout-frame #tab-info .accordion-right-section > :is(.w-100, .lblSponsorDesc, .accordion-right-section) { grid-column: 1 / -1; }
+}
+html.dc-layout-frame #tab-info .location-info > div > .form-field-group { padding-right: 12px !important; }
+html.dc-layout-frame #tab-info .accordion-right-section textarea { height: 56px !important; }
+
+/* Team Finances. */
+html.dc-layout-frame .notice-guarantor-container .row { margin: 0 !important; width: 100%; }
+html.dc-layout-frame .notice-guarantor-container h2:not(#dc-0) { font-size: 16px !important; margin: 0 0 6px !important; }
+html.dc-layout-frame .notice-guarantor-container :is(p, li) { margin: 0 0 6px !important; line-height: 1.4 !important; }
+html.dc-layout-frame #tab-finances .accordion-body-section > .row { margin: 0 !important; }
+html.dc-layout-frame .ph-search-section { gap: 6px !important; }
+html.dc-layout-frame #tab-finances .notice-section { padding: 6px 12px !important; }
+
+/* Team Events and Awards. */
+html.dc-layout-frame .sort-section { margin: 0 !important; }
+html.dc-layout-frame .sort-section .sort-item { height: auto !important; padding: 4px 12px !important; }
+html.dc-layout-frame .tbl-hd, html.dc-layout-frame .tbl-hd-rw { height: auto !important; min-height: 0 !important; }
+html.dc-layout-frame .tbl-hd-rw { padding-top: 4px !important; padding-bottom: 4px !important; }
+
+/* ---- Team Roster ------------------------------------------------------------ */
+html.dc-layout-frame #acct-roster-accordion {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+/* FIRST's server can take 5-15 seconds to send the roster, and the tab is
+   blank until then. Show our loading wheel while it is empty. */
+html.dc-layout-frame #acct-roster-accordion:not(:has(*))::before {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 32px auto;
+  border: 5px solid #d9dee4;
+  border-top-color: #ed1c24;
+  border-radius: 50%;
+  animation: dc-spin 0.8s linear infinite;
+}
+html.dc-layout-frame #acct-roster-accordion > p { margin: 0 0 8px !important; }
+html.dc-layout-frame #acct-roster-accordion > div:not(.panel-group) { margin: 0 0 10px !important; gap: 6px !important; flex-wrap: wrap; }
+/* Expand All / Close All on the right, as on the other tabs. */
+html.dc-layout-frame #acct-roster-accordion > div:not(.panel-group):has(.ds-btn) { justify-content: flex-end; }
+html.dc-layout-frame #acct-roster-accordion .ds-btn { margin: 0 !important; }
+html.dc-layout-frame .roster-accordion-toggle { padding: 2px 14px !important; }
+html.dc-layout-frame .panel-group .roster-accordion-toggle .panel-title:not(#dc-0) {
+  padding: 4px 0 !important;
+  font-size: 16px !important;
+}
+html.dc-layout-frame #team-roster-accordion .panel-body { padding: 10px 14px !important; }
+/* "Invite" buttons beside the section's subtitle. */
+html.dc-layout-frame .roster-subsection-title { float: left; margin: 4px 16px 0 0 !important; }
+html.dc-layout-frame .roster-subsection-title + div { margin: 0 0 4px !important; gap: 6px !important; flex-wrap: wrap; }
+html.dc-layout-frame .roster-section-toggle { clear: both; margin: 4px 0 !important; padding: 2px 0 !important; min-height: 0 !important; }
+html.dc-layout-frame #team-roster-accordion .collapse { margin: 0 !important; }
+/* Empty pending lists: one line. */
+html.dc-layout-frame .pending-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 12px;
+  margin: 0 !important;
+  padding: 4px 12px !important;
+}
+html.dc-layout-frame .pending-box p { margin: 0 !important; }
+html.dc-layout-frame .pending-box .btn-link { padding: 2px 0 !important; }
+/* Each person: name, details and Options on one row, guardian under it,
+   statuses on one line. */
+html.dc-layout-frame .roster-contact-card { padding: 8px 0 0 !important; }
+html.dc-layout-frame .roster-contact-card .row {
+  margin: 0 -15px 4px !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+html.dc-layout-frame .roster-contact-card .roster-col-header,
+html.dc-layout-frame .roster-contact-card .roster-col-header + div,
+html.dc-layout-frame .roster-contact-card .roster-card-name {
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.35 !important;
+}
+html.dc-layout-frame .roster-contact-card .roster-col-header + div :is(label, span) { margin: 0 !important; line-height: 1.35 !important; }
+html.dc-layout-frame .roster-contact-card .roster-col-header + div { overflow-wrap: anywhere; }
+html.dc-layout-frame .roster-contact-card .roster-col-header:not(#dc-0) { font-size: 11px !important; }
+html.dc-layout-frame .roster-contact-card .roster-options-select {
+  height: 32px !important;
+  min-height: 0 !important;
+  padding: 0 28px 0 10px !important;
+  line-height: 30px !important;
+}
+html.dc-layout-frame .roster-contact-card .roster-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+html.dc-layout-frame .roster-status-row::before,
+html.dc-layout-frame .roster-status-row::after { display: none !important; }
+html.dc-layout-frame .roster-status-row > div {
+  width: auto !important;
+  min-height: 0 !important;
+  padding: 0 15px !important;
+}
+html.dc-layout-frame .roster-status-row > div:first-child { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+html.dc-layout-frame .roster-status-row > div:last-child { flex: 0 0 auto; }
+html.dc-layout-frame .roster-status-row br { display: none; }
+html.dc-layout-frame .roster-status-row .ds-text-body { margin: 0 !important; line-height: 1.4 !important; }
+html.dc-layout-frame .roster-printout-check { margin: 0 !important; white-space: nowrap; }
+html.dc-layout-frame .roster-card-divider { margin: 6px 0 0 !important; }
+
+/* ==== Printable Roster (/Teams/Wizard/TeamContacts) ========================== */
+/* On screen FIRST leaves an empty sidebar column and centers the rest. Use
+   the full width, with the contact lists in two columns. */
+html.dc-layout-frame .container-with-sidenav:has(.section-main-contacts) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 8px 24px 16px !important;
+}
+html.dc-layout-frame .container-with-sidenav:has(.section-main-contacts) > .row { margin: 0 !important; }
+html.dc-layout-frame .container-with-sidenav:has(.section-main-contacts) .sidenav { display: none !important; }
+html.dc-layout-frame .content:has(> .x_panel .section-main-contacts) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px 24px;
+  float: none !important;
+  width: 100% !important;
+  padding: 0 !important;
+}
+html.dc-layout-frame .content:has(> .x_panel .section-main-contacts)::before,
+html.dc-layout-frame .content:has(> .x_panel .section-main-contacts)::after { display: none !important; }
+html.dc-layout-frame .content:has(> .x_panel .section-main-contacts) > .x_panel {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+@media (min-width: 1100px) {
+  html.dc-layout-frame .content:has(> .x_panel .section-main-contacts) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  html.dc-layout-frame .content:has(> .x_panel .section-main-contacts) > .x_panel:is(:has(#print_roster), :has(.section-team-info)) {
+    grid-column: 1 / -1;
+  }
+}
+/* Explanation on the left, print buttons on the right. */
+html.dc-layout-frame .x_panel > div:has(> div > #print_roster) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.dc-layout-frame .x_panel > div:has(> div > #print_roster)::before,
+html.dc-layout-frame .x_panel > div:has(> div > #print_roster)::after,
+html.dc-layout-frame .x_panel > div:has(> div > #print_roster) > br { display: none !important; }
+html.dc-layout-frame .x_panel > div:has(> div > #print_roster) > div:first-child { flex: 1 1 auto; }
+html.dc-layout-frame .x_panel > div:has(> div > #print_roster) > div:has(> button) { flex: 0 0 auto; width: auto !important; padding: 0 !important; }
+html.dc-layout-frame :is(#print_roster, #print_blank_roster) { width: auto !important; margin: 0 !important; padding: 6px 14px !important; }
+/* Season, program, number, name, location: one line. */
+html.dc-layout-frame .section-team-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+}
+html.dc-layout-frame .x_panel:has(> .section-team-info)::before,
+html.dc-layout-frame .x_panel:has(> .section-team-info)::after { display: none !important; }
+html.dc-layout-frame .x_panel:has(> .section-team-info) :is(.col-md-6, .row) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.dc-layout-frame .x_panel:has(> .section-team-info) .row { gap: 8px; }
+html.dc-layout-frame .x_panel:has(> .section-team-info) .row::before,
+html.dc-layout-frame .x_panel:has(> .section-team-info) .row::after { display: none !important; }
+html.dc-layout-frame .x_panel:has(> .section-team-info) label { width: auto !important; margin: 0 !important; padding: 0 !important; }
+/* Lists. */
+html.dc-layout-frame .content > .x_panel :is(.section-main-contacts, .section-other-contacts, .section-youth-team-members, .section-additional-members) > .panel { margin: 0 !important; }
+html.dc-layout-frame .content > .x_panel .panel-heading:has(> h2) { padding: 6px 12px !important; }
+html.dc-layout-frame .content > .x_panel .panel-heading > h2:not(#dc-0) { margin: 0 !important; font-size: 16px !important; }
+html.dc-layout-frame .content > .x_panel .panel-body { padding: 4px 12px 8px !important; }
+html.dc-layout-frame .content > .x_panel .panel-body > .row:is(.title, .member) { margin: 0 -12px !important; padding: 2px 0 !important; }
+html.dc-layout-frame .content > .x_panel .panel-body > .row.member:has(label) { border-top: 1px solid #f0f2f4; }
+html.dc-layout-frame .content > .x_panel .panel-body > .row:is(.title, .member) > div { min-height: 0 !important; padding: 0 12px !important; }
+html.dc-layout-frame .content > .x_panel .panel-body > .row:is(.title, .member) label { margin: 0 !important; }
+html.dc-layout-frame .content > .x_panel .panel-body > .row.title label:not(#dc-0) { font-size: 12px !important; line-height: 1.4 !important; }
+
+/* ==== Search for Events (/Volunteers/Wizard/Search) ========================== */
+html.dc-layout-frame .volunteer-container { padding: 8px 24px 16px !important; }
+html.dc-layout-frame .volunteer-container > .row { margin: 0 !important; }
+html.dc-layout-frame .volunteer-container > .row > .col-sm-12 { padding-left: 0 !important; padding-right: 0 !important; }
+html.dc-layout-frame .volunteer-container .heading { padding: 2px 0 !important; }
+html.dc-layout-frame .volunteer-container .heading > div { margin: 0 !important; }
+html.dc-layout-frame .volunteer-container .heading > .ds-text-h2:not(#dc-0) { font-size: 24px !important; line-height: 1.2 !important; }
+html.dc-layout-frame .volunteer-container .heading > .ds-text-h3:not(#dc-0) { font-size: 18px !important; line-height: 1.2 !important; }
+html.dc-layout-frame .event-filters-section { margin: 4px 0 !important; }
+html.dc-layout-frame .event-filters-section .event-filters { padding: 0 !important; height: auto !important; min-height: 0 !important; }
+
+/* Filters: short rows, related fields side by side. */
+html.dc-layout-frame #filters { margin: 0 !important; padding: 0 !important; }
+html.dc-layout-frame #filters .frame-divider { display: none !important; }
+html.dc-layout-frame #filters .filter-section { gap: 10px !important; }
+html.dc-layout-frame #filters .filter-control-section { gap: 4px !important; }
+html.dc-layout-frame #filters .filter-control-section:not(:has(> :not(.hidden))) { display: none !important; } /* empty month picker */
+html.dc-layout-frame #filters .frame-program-view { gap: 4px !important; padding: 0 !important; }
+html.dc-layout-frame #filters .input-with-button { margin: 0 !important; padding: 0 !important; }
+html.dc-layout-frame #filters .program { height: auto !important; min-height: 32px !important; margin: 0 !important; }
+html.dc-layout-frame #filters .programLabel { height: auto !important; min-height: 28px !important; margin: 0 !important; padding: 4px !important; line-height: 1.35 !important; }
+html.dc-layout-frame #filters .frame-control-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 8px !important;
+  padding: 0 !important;
+}
+html.dc-layout-frame #filters .frame-control-section > .input { width: 100% !important; margin: 0 !important; gap: 2px !important; }
+html.dc-layout-frame #filters .input:is(:has(> #searchzipcode), :has(> #eSearch), #searchDistance) { grid-column: 1 / -1; }
+html.dc-layout-frame #filters .control-label { margin: 0 !important; padding: 0 !important; line-height: 1.3 !important; }
+html.dc-layout-frame #filters .form-control { height: 34px !important; padding: 4px 8px !important; }
+html.dc-layout-frame #filters .input-group { margin: 0 !important; }
+html.dc-layout-frame #filters .input-group-addon { padding: 4px 8px !important; }
+html.dc-layout-frame #filters .ds-btn { height: 34px !important; min-height: 0 !important; margin: 0 !important; padding: 4px 12px !important; }
+/* FIRST shows "Clear Filters" twice; the one at the top stays. */
+html.dc-layout-frame #filters .list-filters { display: none !important; }
+
+/* Results: a table list on wide windows (below), cards on narrower ones. */
+html.dc-layout-frame .card-view-section { margin: 0 !important; padding: 0 !important; }
+html.dc-layout-frame .resultMessage { padding: 0 !important; }
+html.dc-layout-frame .resultMessage .counter-badge { margin: 0 0 8px !important; height: auto !important; min-height: 0 !important; padding: 3px 12px !important; line-height: 1.5 !important; }
+@media (min-width: 992px) {
+  html.dc-layout-frame #filters { width: 300px !important; }
+  html.dc-layout-frame #filters ~ .card-view-section { width: calc(100% - 300px) !important; padding-left: 20px !important; }
+}
+html.dc-layout-frame #resultEvent {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 10px;
+  padding: 0 !important;
+}
+html.dc-layout-frame #resultEvent::before,
+html.dc-layout-frame #resultEvent::after { display: none !important; }
+/* Events past the first 20 sit one level deeper, in .hide-result, until Show More. */
+html.dc-layout-frame #resultEvent :is(.hide-result, [class*="col-"]) { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+html.dc-layout-frame .result-set { height: 100% !important; min-height: 0 !important; }
+html.dc-layout-frame .result-set > [class*="header-"] { height: 5px !important; min-height: 0 !important; }
+html.dc-layout-frame .result-set .result-body { flex: 1 1 auto; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 8px 10px 0 !important; }
+html.dc-layout-frame .result-set .ds-badge { padding: 1px 10px !important; }
+html.dc-layout-frame .result-set .program-event-name { margin: 6px 0 !important; line-height: 1.3 !important; }
+html.dc-layout-frame .result-set .card-event-detail { gap: 4px !important; height: auto !important; min-height: 0 !important; }
+html.dc-layout-frame .result-set .card-text:not(#dc-0) { font-size: 11px !important; line-height: 1.4 !important; }
+html.dc-layout-frame .result-set .card-text-detail { line-height: 1.35 !important; }
+html.dc-layout-frame .result-set .volunteer-btn { margin: 0 !important; padding: 8px 10px 10px !important; height: auto !important; }
+html.dc-layout-frame .result-set .volunteer-btn .ds-btn {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 4px 12px !important;
+}
+html.dc-layout-frame .card-view-section .showmore { height: 36px !important; margin: 10px 0 0 !important; padding: 4px 12px !important; width: 100% !important; }
+html.dc-layout-frame .card-view-section > .text-center { padding: 0 !important; }
+html.dc-layout-frame .contect-section { padding-top: 12px !important; }
+/* Wide windows: each card becomes one table row. Only the layout changes;
+   the cards and buttons are still FIRST's. Column names come from pages.js. */
+html.dc-layout-frame .dc-result-head { display: none; }
+@media (min-width: 1200px) {
+  html.dc-layout-frame .dc-result-head,
+  html.dc-layout-frame #resultEvent .result-set {
+    display: grid;
+    grid-template-columns: 4px minmax(150px, 1.1fr) minmax(0, 2.4fr) minmax(0, 1.8fr) 180px 160px;
+    column-gap: 14px;
+    align-items: center;
+    text-align: left !important;
+  }
+  html.dc-layout-frame .dc-result-head {
+    padding: 4px 12px 4px 0;
+    color: #5b6570;
+    border-bottom: 1px solid #d9dee4;
+  }
+  html.dc-layout-frame .dc-result-head > span:not(#dc-0) { font-size: 12px !important; }
+  html.dc-layout-frame .dc-result-head > span:first-child { grid-column: 2; }
+  html.dc-layout-frame #resultEvent { display: block; }
+  html.dc-layout-frame #resultEvent :is(.hide-result, [class*="col-"]) { float: none !important; }
+  html.dc-layout-frame #resultEvent .result-set {
+    height: auto !important;
+    padding: 0 12px 0 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #e6eaee !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  html.dc-layout-frame #resultEvent .result-set:hover { background: #f5f8fb !important; }
+  html.dc-layout-frame .result-set :is(.result-body, .card-event-detail, .event-detail) { display: contents; }
+  /* Program color: a thin bar at the start of the row. */
+  html.dc-layout-frame .result-set > [class*="header-"] {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    height: auto !important;
+  }
+  html.dc-layout-frame .result-set .ds-badge {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center !important;
+    justify-self: start;
+    width: auto !important;
+    margin: 0 !important;
+    white-space: normal;
+  }
+  html.dc-layout-frame .result-set .program-event-name {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+  }
+  html.dc-layout-frame .result-set .event-detail > .info-left { grid-column: 4; grid-row: 1 / span 2; padding: 6px 0; }
+  html.dc-layout-frame .result-set .event-detail > .info-right { grid-column: 5; grid-row: 1 / span 2; }
+  html.dc-layout-frame .result-set .event-detail:has(+ .event-date-detail > :not(.dc-tba)) > .info-right { grid-row: 1; padding-top: 6px; }
+  html.dc-layout-frame .result-set .event-detail .card-text { display: none; } /* the column name says it */
+  /* Announced Set Up / Tear Down dates: under the event dates, with labels. */
+  html.dc-layout-frame .result-set .event-date-detail { grid-column: 5; grid-row: 2; display: block; padding: 0 0 6px; }
+  html.dc-layout-frame .result-set .event-date-detail:not(:has(> :not(.dc-tba))) { display: none; }
+  html.dc-layout-frame .result-set .volunteer-btn { grid-column: 6; grid-row: 1 / span 2; padding: 4px 0 !important; }
+  /* Events you've applied to: FIRST's "Assigned" / "Pending" corner ribbon
+     becomes a plain label above the button. */
+  html.dc-layout-frame .result-set > .volunteer-Event-Status-Indicator {
+    position: static !important;
+    transform: none !important;
+    grid-column: 6;
+    grid-row: 1;
+    width: auto !important;
+    height: auto !important;
+    margin: 4px 0 0 !important;
+    padding: 2px 6px !important;
+  }
+  html.dc-layout-frame .result-set > .volunteer-Event-Status-Indicator p { margin: 0 !important; padding: 0 !important; line-height: 1.4 !important; }
+  html.dc-layout-frame .result-set:has(> .volunteer-Event-Status-Indicator) .volunteer-btn { grid-row: 2; }
+}
+/* Assigned label: readable on its dark green (marked by pages.js). */
+html.dc-layout-frame .dc-assigned, html.dc-layout-frame .dc-assigned * { color: #fff !important; }
+/* Set Up / Tear Down dates not announced yet (marked by pages.js). */
+html.dc-layout-frame .dc-tba { display: none !important; }
+
+/* ==== Profile > Demographics and Affiliations ================================ */
+/* A 50px strip that looks empty but holds FIRST's pop-ups (e.g. the Volunteer
+   History pencil's), so remove its spacing; never hide it. */
+html.dc-layout-frame .ds-profile-wizard-myprofile > .body-content,
+html.dc-layout-frame .site-main > .body-content:has(+ .ds-roles-invitation-page) {
+  min-height: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+html.dc-layout-frame .ds-profile-wizard-main { padding: 0 24px !important; }
+html.dc-layout-frame .ds-profile-page > .row { margin: 0 !important; }
+html.dc-layout-frame .ds-profile-page .ds-wizard-inpage-banner-divider { margin: 0 0 8px !important; }
+html.dc-layout-frame .ds-profile-page .ds-wizard-inpage-section-heading { padding: 4px 0 0 !important; }
+html.dc-layout-frame .ds-profile-page .ds-wizard-inpage-section-heading:not(#dc-0) { font-size: 16px !important; }
+html.dc-layout-frame .ds-profile-page .ds-profile-x-panel-split .x_content { padding: 0 0 6px !important; }
+html.dc-layout-frame .ds-profile-page .ds-profile-x-panel-split .x_content > .row { margin-top: 2px !important; }
+html.dc-layout-frame .ds-profile-page .ds-profile-x-panel-split .form-group { margin-bottom: 8px !important; }
+html.dc-layout-frame .ds-profile-page .ds-custom-select__trigger { height: 34px !important; min-height: 0 !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+@media (min-width: 900px) {
+  html.dc-layout-frame .ds-profile-page .ds-profile-x-panel-split { grid-template-columns: 220px minmax(0, 1fr) !important; }
+}
+/* Race or ethnicity: choices in columns. */
+html.dc-layout-frame #RaceEthnicityQuestionaire {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 2px 12px;
+  margin: 4px 0 8px !important;
+  padding: 0 15px !important;
+}
+html.dc-layout-frame #RaceEthnicityQuestionaire::before,
+html.dc-layout-frame #RaceEthnicityQuestionaire::after { display: none !important; }
+html.dc-layout-frame #RaceEthnicityQuestionaire > .row { margin: 0 !important; }
+html.dc-layout-frame #RaceEthnicityQuestionaire > .row:first-child { grid-column: 1 / -1; }
+html.dc-layout-frame #RaceEthnicityQuestionaire > .row > .col-sm-5 { width: 100% !important; margin: 0 !important; padding: 4px 8px !important; }
+html.dc-layout-frame #RaceEthnicityQuestionaire > .row:first-child > .col-sm-5 { padding: 0 !important; }
+html.dc-layout-frame #languageSelection1 { margin-top: 0 !important; }
+html.dc-layout-frame #addLanguageBtn h4 { margin: 0 !important; }
+/* Alumni programs: two per row, each with its year list beside it. */
+html.dc-layout-frame .ds-alumni-programs-heading label { margin-top: 0 !important; }
+html.dc-layout-frame .ds-alumni-programs-heading p { margin: 0 !important; }
+html.dc-layout-frame #ProgramSelector { margin-top: 4px !important; }
+html.dc-layout-frame #ProgramSelector .program-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(420px, 40%), 1fr));
+  gap: 6px 16px;
+  padding: 0 15px;
+}
+html.dc-layout-frame #ProgramSelector .program-container::before,
+html.dc-layout-frame #ProgramSelector .program-container::after { display: none !important; }
+html.dc-layout-frame #ProgramSelector .program-row { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+html.dc-layout-frame #ProgramSelector .program_block { flex: 0 0 60% !important; width: 60% !important; height: 34px !important; padding: 0 8px !important; }
+html.dc-layout-frame #ProgramSelector .program_block label { padding: 0 !important; margin: 0 !important; }
+html.dc-layout-frame #ProgramSelector .program-row > .col-sm-5 { flex: 1 1 auto !important; width: auto !important; height: auto !important; }
+html.dc-layout-frame #ProgramSelector .allProgramList { margin: 0 !important; }
+html.dc-layout-frame #ProgramSelector .allProgramList > div { padding: 0 !important; }
+/* Employer questions side by side. */
+html.dc-layout-frame .x_content:has(> .ds-employer-consent-row) > .row:first-child { display: flex; flex-wrap: wrap; }
+html.dc-layout-frame .x_content:has(> .ds-employer-consent-row) > .row:first-child::before,
+html.dc-layout-frame .x_content:has(> .ds-employer-consent-row) > .row:first-child::after { display: none !important; }
+html.dc-layout-frame .x_content:has(> .ds-employer-consent-row) > .row:first-child > .form-group { flex: 1 1 380px; }
+html.dc-layout-frame .ds-employer-consent-row { margin-top: 4px !important; }
+html.dc-layout-frame .ds-employer-consent-row > .form-group { margin-top: 0 !important; }
+
+} /* @media screen */

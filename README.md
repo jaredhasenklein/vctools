@@ -27,9 +27,11 @@ Contributions are welcome! Here are a few things to keep in mind:
 - **Privacy:** Personal Identifiable Information (PII) should only be processed client-side (like with JavaScript). This project will not send PII to any servers.
 - **AI and External Tools:** Using AI and other tools is welcome. Just make sure to cite any tools used that aren't already mentioned.
 
-## Browser extension
+## Browser extensions
 
 The VC Tools Integration extension adds **Open in VC Tools** and **Open in Google Sheets** buttons to VMS reports. Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/vc-tools-integration/bgndacoknekjiadmlogmnechjnabggjf), or see [`browser_extension/README.md`](browser_extension/README.md) to load it by hand in Chrome or Firefox.
+
+Dashboard Companion is a separate extension that improves the layout and navigation of the *FIRST* Dashboard. It isn't on the Chrome Web Store yet; see [`dashboard_companion/README.md`](dashboard_companion/README.md).
 
 ## Development
 
