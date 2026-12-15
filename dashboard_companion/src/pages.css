@@ -429,7 +429,8 @@ html.dc-layout-frame #resultEvent :is(.hide-result, [class*="col-"]) { width: 10
 html.dc-layout-frame .result-set { height: 100% !important; min-height: 0 !important; }
 html.dc-layout-frame .result-set > [class*="header-"] { height: 5px !important; min-height: 0 !important; }
 html.dc-layout-frame .result-set .result-body { flex: 1 1 auto; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 8px 10px 0 !important; }
-html.dc-layout-frame .result-set .ds-badge { padding: 1px 10px !important; }
+/* Grows with its text: at FIRST's fixed height, names that wrap spill out of the badge. */
+html.dc-layout-frame .result-set .ds-badge { height: auto !important; min-height: 0 !important; padding: 3px 10px !important; line-height: 1.25 !important; }
 html.dc-layout-frame .result-set .program-event-name { margin: 6px 0 !important; line-height: 1.3 !important; }
 html.dc-layout-frame .result-set .card-event-detail { gap: 4px !important; height: auto !important; min-height: 0 !important; }
 html.dc-layout-frame .result-set .card-text:not(#dc-0) { font-size: 11px !important; line-height: 1.4 !important; }

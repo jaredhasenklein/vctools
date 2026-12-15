@@ -5,11 +5,11 @@
 #         dist/dashboard-companion-v<version>.zip (upload this one)
 #
 # Only what is listed in SHIP is packaged, so notes stay out by default. A new
-# folder the extension needs (such as icons/) must be added here; the check
+# folder the extension needs must be added here; the check
 # below fails if the manifest names a file that wasn't packaged.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SHIP=(manifest.json popup src)
+SHIP=(manifest.json icons popup src)
 
 VERSION=$(node -p "require('./dashboard_companion/manifest.json').version")
 STAGE=dist/dashboard-companion
