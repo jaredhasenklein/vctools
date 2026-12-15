@@ -9,6 +9,14 @@ describe('dashboard companion manifest', () => {
     expect(m.host_permissions).toBeUndefined();
     expect(m.description.length).toBeLessThanOrEqual(132);
   });
+  it('has an icon at each size it names', () => {
+    expect(m.action.default_icon).toEqual(m.icons);
+    expect(Object.keys(m.icons)).toEqual(['16', '48', '128']);
+    for (const [size, file] of Object.entries(m.icons)) {
+      const png = readFileSync('dashboard_companion/' + file);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([Number(size), Number(size)]);
+    }
+  });
   it('runs only on the FIRST site', () => {
     for (const c of m.content_scripts) expect(c.matches).toEqual(['https://my.firstinspires.org/*']);
   });

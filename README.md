@@ -31,7 +31,7 @@ Contributions are welcome! Here are a few things to keep in mind:
 
 The VC Tools Integration extension adds **Open in VC Tools** and **Open in Google Sheets** buttons to VMS reports. Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/vc-tools-integration/bgndacoknekjiadmlogmnechjnabggjf), or see [`browser_extension/README.md`](browser_extension/README.md) to load it by hand in Chrome or Firefox.
 
-Dashboard Companion is a separate extension that improves the layout and navigation of the *FIRST* Dashboard. It isn't on the Chrome Web Store yet; see [`dashboard_companion/README.md`](dashboard_companion/README.md).
+Dashboard Companion is a separate extension that improves the layout and navigation of the *FIRST* Dashboard. Its Chrome Web Store listing is being prepared; see [`dashboard_companion/README.md`](dashboard_companion/README.md).
 
 ## Development
 
