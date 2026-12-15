@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Dashboard Companion",
+  "short_name": "Dashboard Companion",
+  "version": "0.9.3",
+  "description": "Layout and navigation improvements for the FIRST Dashboard. Unofficial; not affiliated with FIRST.",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Dashboard Companion"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://my.firstinspires.org/*"
+      ],
+      "all_frames": true,
+      "run_at": "document_start",
+      "js": [
+        "src/settings.js",
+        "src/early.js"
+      ],
+      "css": [
+        "src/companion.css",
+        "src/pages.css"
+      ]
+    },
+    {
+      "matches": [
+        "https://my.firstinspires.org/*"
+      ],
+      "all_frames": true,
+      "run_at": "document_end",
+      "js": [
+        "src/scroll-fix.js",
+        "src/layout.js",
+        "src/action-bar.js",
+        "src/overview.js",
+        "src/tables.js",
+        "src/polish.js",
+        "src/pages.js",
+        "src/flyout.js"
+      ]
+    }
+  ]
+}
