@@ -127,5 +127,6 @@ The changes appear only after sign-in. To see them live, register for a free acc
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 1.0.1 | 2026-12-16 | Firefox support (manifest only). No change in Chrome. | Firefox only; no store upload needed |
 | 1.0.0 | 2026-12-15 | First store version. Icons. Program badges in the event search grow to fit their text. | Ready to submit |
 | 0.9.3 | 2026-12-15 | If a feature can't start, FIRST's own page shows instead. Pages outside the Dashboard are left alone. Removed unused site access. | Not submitted |

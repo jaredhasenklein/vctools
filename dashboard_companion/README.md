@@ -1,6 +1,6 @@
 # Dashboard Companion
 
-An unofficial Chrome extension that makes the FIRST Dashboard
+An unofficial extension for Chrome and Firefox that makes the FIRST Dashboard
 (`my.firstinspires.org/Dashboard`) easier to use. Not affiliated with or
 endorsed by FIRST.
 
@@ -37,9 +37,9 @@ Each feature can be turned off from the toolbar popup.
 
 ## Privacy
 Your Dashboard information never leaves your browser. The one thing saved
-outside it is your on/off settings: they use Chrome sync storage, so if you have
-Chrome sync turned on, Google stores them with your account and they follow you
-to your other computers. They contain no Dashboard information.
+outside it is your on/off settings: they use your browser's sync storage, so if
+you have Chrome sync or Firefox Sync turned on, Google or Mozilla stores them with
+your account and they follow you to your other computers. They contain no Dashboard information.
 
 The extension only changes how pages look. So the homepage can show
 right away, your event and team lists are also kept in the browser tab's own
@@ -47,10 +47,39 @@ storage, which is cleared when you close the tab or use Log Out in the top menu.
 
 Full policy: https://volunteer.systems/privacy
 
+## Install
+- **Chrome, Edge, and other Chromium browsers:** [Chrome Web Store](https://chromewebstore.google.com/detail/dashboard-companion/oankjjaepiakjhmimdpggiiachmclmkg).
+- **Firefox 153 or newer:** open [dashboard-companion.xpi](https://github.com/jaredhasenklein/vctools/releases/download/dashboard-companion-firefox/dashboard-companion.xpi)
+  in Firefox and choose **Add**. If Firefox downloads the file instead, open
+  `about:addons`, click the gear, and choose **Install Add-on From File**.
+
+Both update themselves.
+
 ## Install locally
-1. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+### Chrome
+1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and choose this folder (`dashboard_companion`).
 3. Open the Dashboard (reload it if it was already open).
+
+### Firefox
+Firefox removes an extension loaded this way when it quits.
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on** and choose `dashboard_companion/manifest.json`.
+3. Open the Dashboard (reload it if it was already open).
+
+## Firefox releases
+Mozilla signs the extension, but it isn't listed on addons.mozilla.org. It is
+published on the [Dashboard Companion for Firefox](https://github.com/jaredhasenklein/vctools/releases/tag/dashboard-companion-firefox)
+release on GitHub.
+
+When a new `version` in `manifest.json` reaches `main`, the **Dashboard Companion
+for Firefox** workflow signs it and publishes it there, and installed copies
+update on their own. Mozilla signs each version number once, so changes without a
+new version aren't released. To run it again, open **Actions > Dashboard
+Companion for Firefox > Run workflow**.
+
+It needs two repository secrets from the [AMO API key page](https://addons.mozilla.org/developers/addon/api/key/):
+`AMO_JWT_ISSUER` and `AMO_JWT_SECRET`.
 
 ## Package for the Chrome Web Store
 Every CI run builds the upload zip. On GitHub, open **Actions > CI**, pick

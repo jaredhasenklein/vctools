@@ -1,8 +1,8 @@
 # Dashboard Companion: notes for Claude
 
-Unofficial Chrome MV3 extension improving the FIRST Dashboard UI
-(https://my.firstinspires.org/Dashboard/). Will be published publicly on the
-Chrome Web Store.
+Unofficial MV3 extension for Chrome and Firefox improving the FIRST Dashboard UI
+(https://my.firstinspires.org/Dashboard/). Published on the Chrome Web Store, and
+for Firefox as a signed, self-hosted add-on (see Firefox below).
 
 These notes apply only to this folder. The repo's root `CLAUDE.md` and
 `docs/CONVENTIONS.md` (delivery, privacy) also apply. The site facts below are
@@ -134,6 +134,22 @@ about the Dashboard, not VMS.
 - ../tools/package-dashboard-companion.sh: builds the store zip from an allow
   list (SHIP); check-package.mjs fails if a file the manifest names is missing.
   CI runs it on every PR and merge and saves the zip.
+
+## Firefox
+- One codebase and one manifest for both browsers. Chrome ignores
+  browser_specific_settings. Firefox supports the `chrome` namespace, promises
+  included, so keep using `chrome.*`.
+- Merging a new manifest version to main signs and publishes it to Firefox users
+  (.github/workflows/companion-firefox.yml, tools/release-companion-firefox.sh).
+  Chrome still needs a manual upload.
+- Never change gecko.id or gecko.update_url, or rename or delete the
+  `dashboard-companion-firefox` release: installed copies would stop updating.
+- strict_min_version is the oldest ESR Mozilla supports (153 in Dec 2026).
+- Content scripts see the page through Firefox's Xray wrappers: page variables
+  and functions (LoadUrl, jQuery) aren't reachable, as in Chrome. Use
+  DC.loadInDashboard or click FIRST's own elements.
+- data_collection_permissions is "none" because nothing leaves the browser except
+  our on/off settings through the browser's own sync. Revisit it if that changes.
 
 ## Delivery
 Each change is a branch + PR off main; never push to main. Bump the manifest

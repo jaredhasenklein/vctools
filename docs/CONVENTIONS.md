@@ -86,6 +86,7 @@ Every file upload uses the shared drop zone in `scripts/commonscripts.js`:
 ## Dashboard Companion
 - Lives in `dashboard_companion/`; its conventions are in that folder's `CLAUDE.md`. It shares no code with `browser_extension/` or the site.
 - `bash tools/package-dashboard-companion.sh` builds its store zip.
+- Merging a new `version` in its manifest to `main` signs it with Mozilla and releases it to Firefox users (`.github/workflows/companion-firefox.yml`).
 - `privacy.html` section 4 covers it. Keep that section, its manifest, and its `CHROMEWEBSTORE.md` in step.
 
 ## Browser extension (VC Tools Integration)

@@ -1,0 +1,37 @@
+# Signs and publishes Dashboard Companion for Firefox when a new manifest
+# version reaches main. See "Firefox releases" in dashboard_companion/README.md.
+name: Dashboard Companion for Firefox
+on:
+  push:
+    branches: [main]
+    paths: ['dashboard_companion/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: companion-firefox
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Sign and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: bash tools/release-companion-firefox.sh
+      # A copy in case signing worked but publishing didn't.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dashboard-companion-firefox
+          path: dist/firefox/
+          if-no-files-found: ignore
