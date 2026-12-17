@@ -27,6 +27,8 @@ jobs:
         run: |
           bash tools/package-dashboard-companion.sh
           echo "name=$(basename dist/dashboard-companion-v*.zip .zip)" >> "$GITHUB_OUTPUT"
+      - name: Check it against Mozilla's rules for Firefox
+        run: npx web-ext lint --source-dir=dist/dashboard-companion --self-hosted --warnings-as-errors
       # GitHub zips the folder itself, so the download is the zip to upload.
       - uses: actions/upload-artifact@v4
         with:
