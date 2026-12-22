@@ -8,7 +8,7 @@
   const FEATURES = [
     { key: 'improvedStyle', group: 'Look and navigation', label: 'Cleaner VMS style', hint: 'Full-width pages, compact tables, one button style' },
     { key: 'topBar', group: 'Look and navigation', label: 'Top bar', hint: 'Replaces the VMS header with a slim bar that follows the page' },
-    { key: 'eventSwitcher', group: 'Look and navigation', label: 'Event switcher', hint: 'The event name in the top bar opens a menu of your pinned events, or all events' },
+    { key: 'eventSwitcher', group: 'Look and navigation', label: 'Event switcher', hint: 'The arrow beside the event name opens a menu of your pinned events, or all events' },
     { key: 'dailyMarks', group: 'Look and navigation', label: 'Daily target ✓ / ✗ marks', hint: 'Adds a mark to each day so color is not the only signal' },
     { key: 'loading', group: 'Look and navigation', label: 'Loading screen', hint: 'Shows while VMS loads the next page' },
     { key: 'backToEvent', group: 'Look and navigation', label: 'Back to event button', hint: 'On role and report pages (shortcut: Alt+E)' },
@@ -29,7 +29,7 @@
 
     { key: 'roleButtons', group: 'Role page', label: 'Clearer action buttons', hint: 'Icons, and the two Hide buttons marked as risky' },
     { key: 'roleTabs', group: 'Role page', label: 'Tidier applicant tabs', hint: 'One-line labels, empty tabs greyed' },
-    { key: 'roleSwitcher', group: 'Role page', label: 'Role switcher', hint: 'The role name in the top bar opens a menu of roles that still need volunteers, or all roles' },
+    { key: 'roleSwitcher', group: 'Role page', label: 'Role switcher', hint: 'The arrow beside the role name opens a menu of roles that still need volunteers, or all roles' },
     { key: 'rolePrevNext', group: 'Role page', label: 'Previous / next role links' },
 
     { key: 'personTabs', group: 'Person page', label: 'Sticky tabs and jump link' },

@@ -329,6 +329,16 @@ describe('event switcher', () => {
     expect(links(d)).toHaveLength(2);
   });
 
+  it('links the event name back to the event, with the menu on the arrow only', async () => {
+    await loadPage('/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=39', page(), { pins });
+    const wrap = document.querySelector('.vct-switch-event');
+    const name = wrap.querySelector('a.vct-switch-name-here');
+    expect(at(name)).toBe('/VMS/Events/EventDetails.aspx?ID=5');
+    expect(name.closest('summary')).toBeNull();
+    expect(wrap.querySelector('summary').textContent).toBe('');
+    expect(wrap.querySelector('summary').getAttribute('aria-label')).toContain('Switch event');
+  });
+
   it('lists all events when none are pinned, and loads the dashboard once', async () => {
     await loadPage('/VMS/Events/EventDetails.aspx?ID=5', page('Event Details', ''));
     const d = await open();

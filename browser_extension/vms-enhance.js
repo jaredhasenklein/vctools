@@ -155,6 +155,14 @@
     span.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.other}</svg>`;
     return span;
   }
+  /** The bar's arrows, all one weight: 'right' between breadcrumbs, 'down' on the switcher buttons. */
+  function chevron(dir, cls) {
+    const span = el('span', { className: cls });
+    span.setAttribute('aria-hidden', 'true');
+    span.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="${dir === 'down' ? 'M3.5 6l4.5 4.5L12.5 6' : 'M6 3.5l4.5 4.5L6 12.5'}"/></svg>`;
+    return span;
+  }
+  const sep = () => chevron('right', 'vct-crumb-sep');
   const currentPage = () => (root.classList.contains('vct-p-dash') ? 'dash' : PAGE);
 
   /** Header menus as { label, items: [anchor] }: every header link followed by a list. */
@@ -228,11 +236,11 @@
     const trail = [...document.querySelectorAll('.breadcrumbs a')].filter((a) => !/default\.aspx$|\/vms\/?$/i.test(a.pathname));
     for (const a of trail) {
       const link = el('a', { href: a.href, textContent: a.textContent.trim(), title: a.textContent.trim() });
-      crumbs.append(el('span', { className: 'vct-crumb-sep', textContent: '›' }), a === eventLink() ? withSwitcher(link, a.textContent.trim(), a.href) : link);
+      crumbs.append(sep(), a === eventLink() ? withSwitcher(link, a.textContent.trim()) : link);
     }
     const title = document.querySelector('.pageTitle h1, h1');
     if (page !== 'dash' && title) {
-      crumbs.append(el('span', { className: 'vct-crumb-sep', textContent: '›' }), el('span', { className: 'vct-crumb-here' }, icon(page), title.textContent.trim()));
+      crumbs.append(sep(), el('span', { className: 'vct-crumb-here' }, icon(page), title.textContent.trim()));
     }
     // Page title icon in the page itself too.
     if (title && !title.querySelector('.vct-title-ico')) title.prepend(icon(page, 'vct-title-ico'));
@@ -262,10 +270,9 @@
       const name = info.textContent.trim();
       const plain = href ? el('a', { className: 'vct-event-name', href, textContent: name, title: `Back to ${name}` }) : el('span', { className: 'vct-event-name', textContent: name, title: name });
       return el('span', { className: 'vct-event-head' },
-        withSwitcher(plain, name, href),
+        withSwitcher(plain, name),
         el('span', { className: 'vct-event-meta', textContent: meta.join('  ·  ') }));
     };
-    const sep = () => el('span', { className: 'vct-crumb-sep', textContent: '›' });
 
     if (page === 'role' && info) {
       root.classList.add('vct-has-head');
@@ -275,7 +282,7 @@
       const roleName = title?.textContent.trim() || 'Role';
       const sub = el('div', { className: 'vct-bar-sub' },
         el('span', { className: 'vct-sub-title' }, icon('role'),
-          el('span', { className: 'vct-switch-wrap vct-switch-role' }, el('span', { className: 'vct-switch-plain', textContent: roleName }), roleSwitcher(roleName))),
+          el('span', { className: 'vct-switch-wrap vct-switch-role' }, el('span', { className: 'vct-switch-name-here', textContent: roleName, title: roleName }), roleSwitcher(roleName))),
         el('span', { id: 'vct-role-nav-slot' }),
         el('span', { className: 'vct-role-flyouts' }),
         el('span', { className: 'vct-sub-context' }));
@@ -291,8 +298,8 @@
       // VMS shows no event link when the page was opened outside an event; the menu still offers events to go to.
       const from = eventLink();
       const fromName = from?.textContent.trim();
-      const plain = from ? el('a', { href: from.href, textContent: fromName, title: fromName }) : el('span');
-      crumbs.replaceChildren(sep(), withSwitcher(plain, fromName || 'Go to event', from?.href), sep(), el('span', { className: 'vct-event-head' }, nameNode, el('span', { className: 'vct-event-meta' }, 'Volunteer Details')));
+      const plain = from ? el('a', { href: from.href, textContent: fromName, title: `Back to ${fromName}` }) : el('span', { className: 'vct-switch-only', textContent: 'Go to event' });
+      crumbs.replaceChildren(sep(), withSwitcher(plain, fromName || 'Go to event'), sep(), el('span', { className: 'vct-event-head' }, nameNode, el('span', { className: 'vct-event-meta' }, 'Volunteer Details')));
       const sub = el('div', { className: 'vct-bar-sub' });
       for (const t of document.querySelectorAll('.tabContainer > .nav-tabs > li > a')) {
         const b = button(t.textContent.trim(), { className: 'vct-subtab' });
@@ -375,21 +382,22 @@
     return url.href;
   }
 
-  /** The plain name and the menu version together; CSS shows one, so the toolbar switches apply live. */
-  function withSwitcher(plain, name, mainHref) {
-    plain.classList.add('vct-switch-plain');
-    return el('span', { className: 'vct-switch-wrap vct-switch-event' }, plain, eventSwitcher(name, mainHref));
+  /** The event name (a link back to the event, except on the event's own page), then an arrow button that opens the menu. */
+  function withSwitcher(nameNode, name) {
+    nameNode.classList.add('vct-switch-name-here');
+    return el('span', { className: 'vct-switch-wrap vct-switch-event' }, nameNode, eventSwitcher(name));
   }
 
   /**
-   * A name that opens a searchable list of links (events or roles).
+   * An arrow button that opens a searchable list of links (events or roles).
    * `load(showAll)` returns { groups: [{ title, items }], toggle, search, summary }, or { error }.
    *   items: [{ href, name, note, current, onPick }]; toggle: label of the short/full list button, '' for none.
    *   summary(shown, total) is the line above the list.
    */
-  function switcher({ name, title, lead, searchLabel, loading, load }) {
+  function switcher({ title, searchLabel, loading, load }) {
     const d = el('details', { className: 'vct-menu vct-switch' });
-    const sum = el('summary', { title }, el('span', { className: 'vct-switch-label', textContent: name }), el('span', { className: 'vct-caret', textContent: '▾' }));
+    const sum = el('summary', { title }, chevron('down', 'vct-switch-arrow'));
+    sum.setAttribute('aria-label', title);
     const panel = el('div', { className: 'vct-menu-list vct-switch-panel' });
     d.append(sum, panel);
 
@@ -464,12 +472,11 @@
     d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && d.open) { d.open = false; sum.focus(); } });
     document.addEventListener('click', (e) => { if (!d.contains(e.target)) d.open = false; });
 
-    if (lead) panel.append(lead);
     panel.append(search, status, list, toggle);
     return d;
   }
 
-  function eventSwitcher(name, mainHref) {
+  function eventSwitcher(name) {
     const here = new URL(location.href);
     const currentId = here.searchParams.get(eventParam(here));
     const item = (ev) => {
@@ -477,9 +484,7 @@
       return { href, name: ev.name, note: ev.start, current: ev.id === currentId, onPick: PAGE === 'role' ? () => openRoleAt(ev.id, href) : null };
     };
     return switcher({
-      name,
-      title: `${name}: switch event`,
-      lead: mainHref && el('a', { className: 'vct-switch-main', href: mainHref, textContent: '← Back to this event’s main page' }),
+      title: `Switch event (now ${name})`,
       searchLabel: 'Search all events',
       loading: 'Loading your events…',
       async load(showAll) {
@@ -507,8 +512,7 @@
     const eventId = params.get('ID');
     const roleId = params.get('RoleID');
     return switcher({
-      name,
-      title: `${name}: switch role`,
+      title: `Switch role (now ${name})`,
       searchLabel: 'Search roles',
       loading: 'Loading roles…',
       async load(showAll) {
