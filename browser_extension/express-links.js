@@ -1,4 +1,4 @@
-// Collects VMS express invitation links for many roles and events (used by district.js).
+// Collects VMS express invitation links for many roles and events (used by multi-event.js).
 //
 // VMS shows one link per page, so 8 events by 45 roles would be 360 pages. Each link is
 // .../landing-page/<event code>/<role code>, and a role's code is the same at every event,
@@ -6,7 +6,7 @@
 // that, one worked-out link per event is checked against VMS; if any is wrong, every link
 // is read from its own page instead.
 //
-// Read-only, and links are kept only while the district view is open.
+// Read-only, and links are kept only while the multi-event view is open.
 
 (function () {
   const { el, fetchText, inTurn } = globalThis.VCT_COMMON;

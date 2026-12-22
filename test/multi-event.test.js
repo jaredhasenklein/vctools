@@ -1,12 +1,12 @@
-// district.js is a classic content script; load it into jsdom with a fake `chrome`.
+// multi-event.js is a classic content script; load it into jsdom with a fake `chrome`.
 // Events and counts here are invented.
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 const load = (f) => window.eval(readFileSync(`browser_extension/${f}`, 'utf8'));
 const settle = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setTimeout(r, 0)); };
-const $ = (s) => document.querySelector(`#vct-district ${s}`);
-const $$ = (s) => [...document.querySelectorAll(`#vct-district ${s}`)];
+const $ = (s) => document.querySelector(`#vct-multi ${s}`);
+const $$ = (s) => [...document.querySelectorAll(`#vct-multi ${s}`)];
 const press = (label) => $$('button').find((b) => b.textContent === label).click();
 
 const role = (id, name, target, assigned, tentative, unassigned, custom = '') =>
@@ -38,7 +38,7 @@ beforeEach(() => {
     get: async () => ({ ...store }),
     set: async (v) => { Object.assign(store, v); },
     remove: async (k) => { delete store[k]; },
-  } } };
+  }, local: { set: async (v) => { Object.assign(store, v); } } } };
   globalThis.fetch = window.fetch = async (u, init) => {
     requests.push(init?.method || 'GET');
     const url = new URL(u, location.href);
@@ -53,20 +53,20 @@ beforeEach(() => {
   // jsdom has no modal dialogs.
   window.HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
   window.HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); this.dispatchEvent(new Event('close')); };
-  ['settings.js', 'vms-common.js', 'express-links.js', 'district.js'].forEach(load);
+  ['settings.js', 'vms-common.js', 'express-links.js', 'multi-event.js'].forEach(load);
 });
-const open = async (saved) => { Object.assign(store, saved); window.VCT_DISTRICT.open(); await settle(); };
-const names = () => $$('tbody tr:not(.vct-d-group) .vct-d-role > span:not(.vct-d-tag)').map((s) => s.textContent);
-const rowOf = (name) => $$('tbody tr').find((r) => r.querySelector('.vct-d-role > span')?.textContent === name);
+const open = async (saved) => { Object.assign(store, saved); window.VCT_MULTI_EVENT.open(); await settle(); };
+const names = () => $$('tbody tr:not(.vct-m-group) .vct-m-role > span:not(.vct-m-tag)').map((s) => s.textContent);
+const rowOf = (name) => $$('tbody tr').find((r) => r.querySelector('.vct-m-role > span')?.textContent === name);
 
-describe('district view', () => {
+describe('multi-event view', () => {
   it('lines up roles across pinned events, soonest first, with totals', async () => {
     await open({ pins });
     expect($$('thead a').map((a) => a.textContent)).toEqual(['Greendale Regional', 'Pawnee Regional']);
     expect(names()).toEqual(['Referee', 'Photographer', 'Queuer', 'Snack Captain']);
     const cells = [...rowOf('Referee').cells].slice(1);
     expect(cells.map((c) => c.textContent)).toEqual(['3 more', '3 / 3✓1 applicant', '2 / 56 applicants']);
-    expect(cells.map((c) => c.className)).toEqual(['vct-d-need', 'vct-d-met', 'vct-d-short']);
+    expect(cells.map((c) => c.className)).toEqual(['vct-m-need', 'vct-m-met', 'vct-m-short']);
     expect(cells[2].querySelector('a').title).toContain('1 tentative');
     expect([...$('tfoot').rows[0].cells].map((c) => c.textContent)).toEqual(['All roles', '4 more', '6 / 6', '6 / 10']);
     expect(new Set(requests)).toEqual(new Set(['GET'])); // read-only
@@ -84,12 +84,27 @@ describe('district view', () => {
     const real = window.fetch;
     globalThis.fetch = window.fetch = async (u, i) => { if (/ID=6/.test(u)) await new Promise((r) => { release = r; }); return real(u, i); };
     await open({ pins });
-    expect($('.vct-d-busy').textContent).toBe('Loading 1 of 2 events…');
+    expect($('.vct-m-busy').textContent).toBe('Loading 1 of 2 events…');
     expect(names()).toEqual([]);
     release();
     await settle();
-    expect($('.vct-d-busy')).toBeNull();
+    expect($('.vct-m-busy')).toBeNull();
     expect(names()).toHaveLength(4);
+  });
+
+  it('reuses recent numbers when coming back, and reads again on Refresh', async () => {
+    await open({ pins });
+    const before = requests.length;
+    press('Express links');
+    press('Back to table');
+    await settle();
+    press('Close');
+    await open();
+    expect(names()).toHaveLength(4);
+    expect(requests).toHaveLength(before);
+    press('Refresh');
+    await settle();
+    expect(requests).toHaveLength(before + 2);
   });
 
   it('marks hidden roles without losing whether the target is met', async () => {
@@ -98,8 +113,8 @@ describe('district view', () => {
     await open({ pins });
     const cell = rowOf('Referee').cells[2];
     PAGES[6] = saved;
-    expect(cell.className).toBe('vct-d-met vct-d-hidden');
-    expect(cell.querySelector('.vct-d-check')).not.toBeNull();
+    expect(cell.className).toBe('vct-m-met vct-m-hidden');
+    expect(cell.querySelector('.vct-m-check')).not.toBeNull();
     expect(cell.querySelector('[aria-label=Hidden]')).not.toBeNull();
   });
 
@@ -107,7 +122,7 @@ describe('district view', () => {
     await open({ pins });
     press('Needs volunteers');
     expect(names()).toEqual(['Referee', 'Snack Captain']);
-    rowOf('Referee').querySelector('.vct-d-star').click();
+    rowOf('Referee').querySelector('.vct-m-star').click();
     await settle();
     expect(store.favoriteRoles).toEqual({ 'role:39': 'Referee' });
     press('★ Favorites');
@@ -117,7 +132,7 @@ describe('district view', () => {
 
   it('says which event could not load and still shows the rest', async () => {
     await open({ pins: { ...pins, 7: { name: 'Eagleton Regional', start: '4/1/2027' } } });
-    expect($('.vct-d-status').textContent).toContain('1 event couldn’t load');
+    expect($('.vct-m-status').textContent).toContain('1 event couldn’t load');
     expect($$('thead th').at(-1).textContent).toContain('Couldn’t load');
     expect(names()).toContain('Referee');
   });
@@ -125,7 +140,7 @@ describe('district view', () => {
   it('starts with a new group when nothing is pinned, then saves, edits, and deletes it', async () => {
     await open();
     press('Save group');
-    expect($('.vct-d-status').textContent).toBe('Give the group a name.');
+    expect($('.vct-m-status').textContent).toBe('Give the group a name.');
     $('input[type=text]').value = 'Indiana';
     $('input[type=search]').value = 'pawnee';
     $('input[type=search]').dispatchEvent(new Event('input'));
@@ -146,11 +161,11 @@ describe('district view', () => {
 
   it('refuses to go past the group limit instead of cutting events off', async () => {
     const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [100 + i, { name: `Event ${i}`, start: '' }]));
-    await open({ 'group:a': { name: 'Full', events: many }, districtSource: 'a' });
+    await open({ 'group:a': { name: 'Full', events: many }, multiEventSource: 'a' });
     press('Edit group');
     await settle();
     press('Select all shown');
-    expect($('.vct-d-status').textContent).toContain('up to 60 events');
+    expect($('.vct-m-status').textContent).toContain('up to 60 events');
     expect($$('input[type=checkbox]').some((b) => b.checked)).toBe(false);
   });
 });
@@ -189,7 +204,7 @@ describe('express links', () => {
     press('Express links');
     // Custom and hidden roles without a link aren't offered.
     expect($$('fieldset')[1].textContent).not.toContain('Snack Captain');
-    expect($('.vct-d-status').textContent).toBe('3 links');
+    expect($('.vct-m-status').textContent).toBe('3 links');
     press('Get links');
     await settle();
     press('Copy as table');
@@ -199,6 +214,13 @@ describe('express links', () => {
       `Referee\t${linkFor(6, 39)}\t${linkFor(5, 39)}`,
       `Queuer\t\t${linkFor(5, 41)}`,
     ]);
+    const opened = [];
+    window.open = (u) => opened.push(u);
+    press('📊 Open in Google Sheets');
+    await settle();
+    expect(copied.pop()).toBe(copied[0]);
+    expect(opened).toEqual(['https://docs.google.com/spreadsheets/u/0/create']);
+    expect(store.showGoogleSheetsGuidance).toBe(true);
     press('Copy as list');
     await settle();
     expect(copied[1]).toBe(`Greendale Regional (3/8/2027)\nReferee: ${linkFor(6, 39)}\n\nPawnee Regional (3/15/2027)\nReferee: ${linkFor(5, 39)}\nQueuer: ${linkFor(5, 41)}`);

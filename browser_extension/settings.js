@@ -35,7 +35,7 @@
     { key: 'personTabs', group: 'Person page', label: 'Sticky tabs and jump link' },
     { key: 'personLegend', group: 'Person page', label: 'Readable legend', hint: 'Also greys out the broken Team Associations tab' },
 
-    { key: 'districtView', group: 'District view', label: 'District view', hint: 'Compare role targets, assignments, and applicants across several events' },
+    { key: 'multiEventView', group: 'Multi-event view', label: 'Multi-event view', hint: 'Compare role targets, assignments, and applicants across several events' },
 
     { key: 'reportToolbar', group: 'Reports', label: 'Matching toolbar buttons' },
     { key: 'reportSort', group: 'Reports', label: 'Sort, filter, and row count', hint: 'Rearranges what is on screen; stores nothing' },
@@ -50,9 +50,9 @@
     colorMode: 'custom', // 'custom' or 'original' (VMS's own green and yellow)
     colors: { ...DEFAULT_COLORS },
     pins: {}, // { eventId: { name, start } }
-    groups: {}, // event groups for the district view: { groupId: { name, events: { eventId: { name, start } } } }
+    groups: {}, // event groups for the multi-event view: { groupId: { name, events: { eventId: { name, start } } } }
     favoriteRoles: {}, // { roleKey: role name }, see roleKey in vms-common.js
-    districtSource: '', // last events shown in the district view: 'pins' or a group ID
+    multiEventSource: '', // last events shown in the multi-event view: 'pins' or a group ID
     resourcesDismissed: false,
   };
 
@@ -82,7 +82,7 @@
       pins: cleanEvents(s.pins, 200),
       groups,
       favoriteRoles,
-      districtSource: typeof s.districtSource === 'string' ? s.districtSource : '',
+      multiEventSource: typeof s.multiEventSource === 'string' ? s.multiEventSource : '',
       resourcesDismissed: s.resourcesDismissed === true,
     };
   }

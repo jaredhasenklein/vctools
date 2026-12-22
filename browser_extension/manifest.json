@@ -22,12 +22,12 @@
         "settings.js",
         "vms-common.js",
         "express-links.js",
-        "district.js",
+        "multi-event.js",
         "vms-enhance.js"
       ],
       "css": [
         "vms-enhance.css",
-        "district.css"
+        "multi-event.css"
       ],
       "run_at": "document_start"
     },

@@ -66,7 +66,7 @@
     run(addBackToEvent);
     run(resourcesCard);
     run(vctBadge);
-    run(districtEntry);
+    run(multiEventEntry);
     if (page === 'dash') { run(rememberEvents); run(dashSearch); run(dashPins); run(dashJump); }
     if (page === 'event') { run(eventBar); run(eventProgress); run(reportCards); }
     if (page === 'role') { run(roleButtons); run(roleTabs); run(loadRoleNav); }
@@ -231,8 +231,8 @@
     const search = el('div', { id: 'vct-search-slot' });
 
     const right = el('div', { className: 'vct-right' }, search);
-    right.append(button('', { className: 'vct-iconlink vct-district-open', title: 'District view: compare roles across events', onclick: () => globalThis.VCT_DISTRICT.open() }));
-    right.lastChild.append(icon('grid'), el('span', { className: 'vct-menu-label', textContent: 'District view' }));
+    right.append(button('', { className: 'vct-iconlink vct-multi-open', title: 'Multi-event view: compare roles across events', onclick: () => globalThis.VCT_MULTI_EVENT.open() }));
+    right.lastChild.append(icon('grid'), el('span', { className: 'vct-menu-label', textContent: 'Multi-event view' }));
     const finder = [...document.querySelectorAll('header a')].find((a) => /volunteerfinder/i.test(a.pathname));
     if (finder) right.append(el('a', { className: 'vct-iconlink', href: finder.href, title: 'Volunteer Finder' }, icon('finder'), el('span', { className: 'vct-menu-label', textContent: 'Finder' })));
     const menus = headerMenus();
@@ -688,14 +688,14 @@
     document.body.append(card);
   }
 
-  // ---------------------------------------------------------------- district view
+  // ---------------------------------------------------------------- multi-event view
   /** On the dashboard, and on event pages when the top bar (which has its own button) is off. */
-  function districtEntry() {
+  function multiEventEntry() {
     const page = currentPage();
     const before = page === 'dash' ? dashContainer() : page === 'event' ? document.getElementById('groupHeader1') : null;
-    if (!before || document.getElementById('vct-district-entry')) return;
-    before.before(el('div', { id: 'vct-district-entry', className: 'vct-toolbar' },
-      button('Open district view', { className: 'vct-chip', onclick: () => globalThis.VCT_DISTRICT.open() }),
+    if (!before || document.getElementById('vct-multi-entry')) return;
+    before.before(el('div', { id: 'vct-multi-entry', className: 'vct-toolbar' },
+      button('Open multi-event view', { className: 'vct-chip', onclick: () => globalThis.VCT_MULTI_EVENT.open() }),
       el('span', { className: 'vct-count', textContent: 'Compare roles across several events' })));
   }
 

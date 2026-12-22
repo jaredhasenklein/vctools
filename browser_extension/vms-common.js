@@ -1,4 +1,4 @@
-// Helpers shared by the VMS page scripts (vms-enhance.js and district.js): small DOM
+// Helpers shared by the VMS page scripts (vms-enhance.js and multi-event.js): small DOM
 // builders, and the two VMS pages we read. Loaded before both.
 //
 // Privacy: reads role names, IDs, and counts from an event page, and event names, IDs,
@@ -78,16 +78,16 @@
   }
 
   /**
-   * An event's roles in the order its page lists them, or null if they can't be read:
-   * [{ id, custom, name, group, target, assigned, tentative, applicants, express }].
+   * An event's roles in the order its page lists them, and when they were read, or null if they can't be read:
+   * { at, roles: [{ id, custom, name, group, target, assigned, tentative, applicants, express }] }.
    * `applicants` applied for the role and aren't assigned yet; `express` is whether VMS offers an express link.
    * Kept in this tab for 10 minutes; `fresh` skips that copy. A count is null if VMS drops its column.
    */
-  async function eventRoles(eventId, { fresh = false } = {}) {
+  async function readEvent(eventId, { fresh = false } = {}) {
     const key = `vct-event-roles-${eventId}`;
     if (!fresh) try {
       const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
-      if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached.roles;
+      if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached;
     } catch { /* storage unavailable */ }
     const doc = await fetchPage(eventUrl(eventId));
     const tables = [...(doc?.querySelectorAll('#CurrentEvents table.EventRoleTable') || [])];
@@ -110,9 +110,11 @@
         .filter((r) => r?.id)
         .sort((x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' }));
     });
-    try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), roles })); } catch { /* ignore */ }
-    return roles;
+    const read = { at: Date.now(), roles };
+    try { sessionStorage.setItem(key, JSON.stringify(read)); } catch { /* ignore */ }
+    return read;
   }
+  const eventRoles = async (eventId, options) => (await readEvent(eventId, options))?.roles ?? null;
 
   const EVENTS_KEY = 'vct-events';
   /** The dashboard's events as [{ program, events: [{ id, name, start }] }]. Reads no other columns. */
@@ -148,5 +150,5 @@
     return groups;
   }
 
-  globalThis.VCT_COMMON = { el, button, colIndex, num, eventUrl, eventIdFrom, roleUrl, roleFrom, roleKey, plainRoleName, fetchText, inTurn, eventRoles, rememberEvents, allEvents };
+  globalThis.VCT_COMMON = { el, button, colIndex, num, eventUrl, eventIdFrom, roleUrl, roleFrom, roleKey, plainRoleName, fetchText, inTurn, readEvent, eventRoles, rememberEvents, allEvents };
 })();
