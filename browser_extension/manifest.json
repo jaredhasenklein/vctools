@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VC Tools Integration",
-  "version": "1.4",
+  "version": "1.5",
   "description": "Opens VMS reports in VC Tools or Google Sheets, and makes VMS easier to use: search, pins, filters, and clearer pages",
   "permissions": [
     "storage",

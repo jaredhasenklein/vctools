@@ -8,9 +8,10 @@ Adds two buttons next to **Export** on every VMS report page:
 It also makes VMS easier to use, with every change switchable from the extension's toolbar menu (click the VC Tools icon):
 
 - **Look and navigation:** a slim sticky top bar in place of the VMS header (event name, details, and tabs on event pages), a VMS resources card, an Enhanced by VC Tools badge, a cleaner style, colorblind-safe daily target colors (custom hex codes, or VMS's original green and yellow) with ✓ / ✗ marks, a loading indicator, and a Back to event button (Alt+E).
+- **Event switcher:** the event name in the top bar links back to the event, and the arrow beside it opens a menu of your pinned events, with a button for all events (all are listed if none are pinned). Role and report pages keep the same role or report; volunteer pages go to the event's main page, and so does a role the other event doesn't have.
 - **Dashboard:** event search, jump-to-program links, pinned events, no inner scroll boxes, one-line event names.
 - **Event page:** Key / Non-key jump links, progress bars, filters (Needs volunteers, Has applicants, Key only, Hide hidden roles), and All Reports as a grid of cards.
-- **Role page:** clearer action buttons (the two Hide buttons marked as risky), tidier tabs, previous / next role links.
+- **Role page:** the arrow beside the role name opens a menu of roles that still need volunteers (assigned below target), with a button for all roles; clearer action buttons (the two Hide buttons marked as risky), tidier tabs, previous / next role links.
 - **Person page:** sticky tabs and a jump link, a readable legend.
 - **Reports:** matching toolbar buttons, sort, filter, row count, and a header that stays visible.
 

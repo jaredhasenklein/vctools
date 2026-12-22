@@ -465,7 +465,7 @@ html.vct-f-topBar.vct-p-role .secondarySection { padding: 8px 0; }
 #vct-topbar .vct-crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; }
 #vct-topbar .vct-crumbs > a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; color: #3e4c59; }
 #vct-topbar .vct-crumbs > a:hover { color: #1c64b4; text-decoration: underline; }
-#vct-topbar .vct-crumb-sep { color: #9aa5b1; }
+#vct-topbar .vct-crumb-sep { color: #3e4c59; }
 #vct-topbar .vct-crumb-here { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #vct-context { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; min-width: 0; }
 #vct-context .vct-chip { white-space: nowrap; padding: 4px 10px; }
@@ -489,6 +489,7 @@ html.vct-f-topBar.vct-p-role .secondarySection { padding: 8px 0; }
 .vct-menu { position: relative; }
 .vct-menu-list {
   position: absolute;
+  z-index: 10; /* over menus on the row below */
   right: 0;
   top: calc(100% + 6px);
   min-width: 220px;
@@ -520,6 +521,46 @@ html.vct-f-topBar #vct-event-bar .vct-sep { display: none !important; }
   #vct-topbar .vct-menu-label, #vct-topbar .vct-home > span:last-child { display: none; }
   #vct-search-slot #SearchTextBox { width: 150px; }
 }
+
+/* Event and role switchers: the name, then a boxed arrow that opens the menu */
+.vct-switch, .vct-switch-only { display: none; }
+html.vct-f-eventSwitcher .vct-switch-event > .vct-switch,
+html.vct-f-roleSwitcher .vct-switch-role > .vct-switch { display: block; }
+html.vct-f-eventSwitcher .vct-switch-only { display: inline; }
+#vct-topbar .vct-switch-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#vct-topbar .vct-switch-name-here { min-width: 0; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#vct-topbar .vct-crumbs > .vct-switch-wrap > .vct-switch-name-here { max-width: 300px; }
+#vct-topbar a.vct-switch-name-here { color: #1c64b4; }
+#vct-topbar a.vct-switch-name-here:hover { text-decoration: underline; }
+#vct-topbar .vct-switch { flex: none; }
+#vct-topbar .vct-switch > summary {
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid #b8c4d0;
+  border-radius: 6px;
+  background: #fff;
+  color: #3e4c59;
+}
+#vct-topbar .vct-switch > summary:hover, #vct-topbar .vct-switch[open] > summary { border-color: #1c64b4; background: #eef3fa; color: #1c64b4; }
+#vct-topbar .vct-switch-arrow, #vct-topbar .vct-crumb-sep { display: inline-flex; flex: none; }
+#vct-topbar .vct-switch-panel { left: 0; right: auto; width: min(480px, 90vw); box-sizing: border-box; font-size: 14px; }
+#vct-topbar .vct-switch-panel [hidden] { display: none !important; }
+#vct-topbar .vct-switch-panel .vct-input { width: 100%; box-sizing: border-box; margin: 4px 0; }
+.vct-switch-status { padding: 2px 10px; }
+.vct-switch-status:empty { display: none; }
+.vct-switch-list { max-height: min(420px, 60vh); overflow-y: auto; overscroll-behavior: contain; }
+.vct-switch-group { position: sticky; top: 0; padding: 6px 10px; background: #fff; font: 700 12px Arial, sans-serif; color: #52606d; }
+#vct-topbar .vct-switch-list > a { display: flex; align-items: baseline; gap: 12px; padding: 7px 10px; border-radius: 6px; line-height: 1.3; font-weight: normal; }
+#vct-topbar .vct-switch-list > a:hover, #vct-topbar .vct-switch-list > a:focus-visible { background: #eef3fa; }
+#vct-topbar .vct-switch-list > a[aria-current] { font-weight: 700; color: #1c64b4; }
+.vct-switch-name { flex: 1; min-width: 0; }
+.vct-switch-list .vct-pin-date { flex: none; font-weight: normal; }
+.vct-menu-list > .vct-switch-toggle { margin-top: 4px; font-weight: 600; color: #1c64b4 !important; }
+#vct-note { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: #fff8e6; border-bottom: 1px solid #f0dfae; font: 14px Arial, sans-serif; color: #1f2933; }
+#vct-note .vct-close { margin-left: auto; border: 0; background: none; font-size: 18px; cursor: pointer; }
 
 /* Dashboard program links: in the top bar, or under the search box when the bar is off. */
 #vct-dash-jump { display: none; }

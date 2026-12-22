@@ -276,6 +276,121 @@ describe('role flyouts and volunteer tabs', () => {
   });
 });
 
+describe('event switcher', () => {
+  const page = (h1 = 'Referee', crumb = '<a href="/VMS/Events/EventDetails.aspx?ID=5">Ventura Regional</a>') => `
+    <form id="Form1"><header></header>
+      <div class="pageTitle"><div class="breadcrumbs"><a href="/VMS/Default.aspx">My Dashboard</a>${crumb}</div><h1>${h1}</h1></div>
+      <div class="secondarySection"><div class="container"><div class="row"><div class="col-xs-8"><h2>Heading</h2></div></div></div></div>
+    </form>`;
+  const dashboard = `
+    <div id="groupHeader9"><a class="grouping">FIRST Tech Challenge</a></div>
+    <table id="EventsTable9"><thead><tr><th>Event Name</th><th>Start Date</th></tr></thead><tbody><tr><td><a href="/VMS/Events/EventDetails.aspx?ID=7">Agrestic Qualifier</a></td><td>1/9/2027</td></tr></tbody></table>
+    <div id="groupHeader5"><a class="grouping">FIRST Robotics Competition</a></div>
+    <table id="EventsTable5"><thead><tr><th>Event Name</th><th>Start Date</th></tr></thead><tbody>
+      <tr><td><a href="/VMS/Events/EventDetails.aspx?ID=5">Ventura Regional</a></td><td>3/8/2027</td></tr>
+      <tr><td><a href="/VMS/Events/EventDetails.aspx?ID=6">Orange County Regional</a></td><td>3/1/2027</td></tr></tbody></table>`;
+  const pins = { 5: { name: 'Ventura Regional', start: '3/8/2027' }, 6: { name: 'Orange County Regional', start: '3/1/2027' } };
+  let fetched;
+  beforeEach(() => {
+    sessionStorage.clear();
+    fetched = [];
+    globalThis.fetch = window.fetch = async (u) => {
+      fetched.push(new URL(u).pathname);
+      return { ok: true, text: async () => (/Default/.test(u) ? dashboard : '') };
+    };
+  });
+  const open = async () => {
+    const d = document.querySelector('.vct-switch');
+    d.open = true;
+    d.dispatchEvent(new Event('toggle'));
+    await settle(); await settle(); await settle();
+    return d;
+  };
+  const links = (d) => [...d.querySelectorAll('.vct-switch-list a')].filter((a) => !a.hidden);
+  const at = (a) => a.getAttribute('href').replace(location.origin, '');
+
+  it('lists pinned events on a role page and changes only the event ID', async () => {
+    await loadPage('/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=39', page(), { pins });
+    fetched = [];
+    const d = await open();
+    expect(links(d).map(at)).toEqual(['/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=39', '/VMS/Roles/RoleScheduling.aspx?ID=6&RoleID=39']);
+    expect(links(d)[0].getAttribute('aria-current')).toBe('true');
+    expect(fetched).toEqual([]); // pins never load the dashboard
+    d.querySelector('.vct-switch-toggle').click();
+    await settle(); await settle(); await settle();
+    // This event's program comes first.
+    expect(links(d).map((a) => a.title)).toEqual(['Ventura Regional', 'Orange County Regional', 'Agrestic Qualifier']);
+    const search = d.querySelector('input');
+    search.value = 'agrestic';
+    search.dispatchEvent(new Event('input'));
+    expect(links(d).map((a) => a.title)).toEqual(['Agrestic Qualifier']);
+    d.querySelector('.vct-switch-toggle').click();
+    await settle();
+    expect(links(d)).toHaveLength(2);
+  });
+
+  it('links the event name back to the event, with the menu on the arrow only', async () => {
+    await loadPage('/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=39', page(), { pins });
+    const wrap = document.querySelector('.vct-switch-event');
+    const name = wrap.querySelector('a.vct-switch-name-here');
+    expect(at(name)).toBe('/VMS/Events/EventDetails.aspx?ID=5');
+    expect(name.closest('summary')).toBeNull();
+    expect(wrap.querySelector('summary').textContent).toBe('');
+    expect(wrap.querySelector('summary').getAttribute('aria-label')).toContain('Switch event');
+  });
+
+  it('links the event name on the event page too', async () => {
+    await loadPage('/VMS/Events/EventDetails.aspx?ID=5', page('Event Details', ''), { pins });
+    expect(at(document.querySelector('.vct-switch-event a.vct-switch-name-here'))).toBe('/VMS/Events/EventDetails.aspx?ID=5');
+  });
+
+  it('lists all events when none are pinned, and loads the dashboard once', async () => {
+    await loadPage('/VMS/Events/EventDetails.aspx?ID=5', page('Event Details', ''));
+    const d = await open();
+    expect(links(d)).toHaveLength(3);
+    expect(d.querySelector('.vct-switch-toggle').hidden).toBe(true);
+    await open();
+    expect(fetched.filter((p) => /Default/.test(p))).toHaveLength(1);
+  });
+
+  it('keeps the report, and sends volunteer pages to the event itself', async () => {
+    await loadPage('/VMS/Reports/ReportViewer.aspx?EventID=5&ReportID=7&Auto=1', page('Shirt Sizes'), { pins });
+    expect(at(links(await open())[1])).toBe('/VMS/Reports/ReportViewer.aspx?EventID=6&ReportID=7&Auto=1');
+    delete window.__vctEnhance;
+    document.documentElement.className = '';
+    await loadPage('/VMS/Volunteers/VolunteerDetails.aspx?ID=5&RoleID=39&PeopleID=1', page('Volunteer Details'), { pins });
+    expect(at(links(await open())[1])).toBe('/VMS/Events/EventDetails.aspx?ID=6');
+  });
+
+  it('lists roles still below target, then all roles, changing only the role', async () => {
+    const row = (id, name, target, assigned) => `<tr><td><a href="/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=${id}">${name}</a></td><td>${target}</td><td>${assigned}</td></tr>`;
+    const table = (n, rows) => `<div id="groupDetail${n}"><table class="EventRoleTable"><thead><tr><th>Event Role</th><th>Role Target</th><th>Total Volunteer<br>Assignments</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    let assigned = 0;
+    globalThis.fetch = window.fetch = async () => ({ ok: true, text: async () => `<div id="CurrentEvents">${table(1, row(39, 'Referee', 1, 1) + row(40, 'Emcee', 2, assigned))}${table(2, row(41, 'Queuer', 4, 3))}</div>` });
+    await loadPage('/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=39', page());
+    const d = document.querySelector('.vct-switch-role .vct-switch');
+    const reopen = async () => { d.open = true; d.dispatchEvent(new Event('toggle')); await settle(); await settle(); await settle(); };
+    await reopen();
+    expect(links(d).map((a) => a.textContent)).toEqual(['Emcee0 of 2 assigned', 'Queuer3 of 4 assigned']);
+    expect(at(links(d)[0])).toBe('/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=40');
+    d.querySelector('.vct-switch-toggle').click();
+    await settle(); await settle(); await settle();
+    expect(links(d).map((a) => a.title)).toEqual(['Emcee', 'Referee', 'Queuer']);
+    expect(links(d)[1].getAttribute('aria-current')).toBe('true');
+    // Counts are read again each time, so a role filled since then drops off the short list.
+    assigned = 2;
+    await reopen();
+    expect(links(d).map((a) => a.title)).toEqual(['Queuer']);
+  });
+
+  it('explains on the event page when the role was missing there', async () => {
+    sessionStorage.setItem('vct-role-missing', JSON.stringify({ eventId: '6', roleName: 'Referee' }));
+    await loadPage('/VMS/Events/EventDetails.aspx?ID=6', page('Event Details', ''));
+    expect(document.getElementById('vct-note').textContent).toContain('Referee');
+    expect(sessionStorage.getItem('vct-role-missing')).toBeNull();
+  });
+});
+
 describe('popup', () => {
   it('is wired in the manifest and its files exist', () => {
     const m = JSON.parse(readFileSync('browser_extension/manifest.json', 'utf8'));
