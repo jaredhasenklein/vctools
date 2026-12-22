@@ -637,7 +637,7 @@
     const pickEvents = picker('Copy to', events.filter((ev) => ev.roles && ev !== from).map((ev) => ({ value: ev, name: ev.name, note: ev.start, on: false })), () => update());
     const copies = () => pickEvents.chosen().flatMap((ev) => pickRoles.chosen()
       .filter((r) => !ev.roles.some((x) => roleKey(x) === roleKey(r)))
-      .map((r) => ({ ev, key: roleKey(r), name: plainRoleName(r.name), field: 'copy', sourceId: r.id })));
+      .map((r) => ({ ev, key: roleKey(r), name: plainRoleName(r.name), field: 'copy', sourceId: r.id, sourceEventId: from.id })));
     review.addEventListener('click', () => {
       const screen = [...dialog.childNodes];
       const cancel = dialog.oncancel;

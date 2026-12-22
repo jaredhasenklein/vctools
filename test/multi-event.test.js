@@ -234,6 +234,7 @@ describe('editing several events', () => {
   let vms;
   let calls;
   let respond;
+  let lastEvent;
   beforeEach(() => {
     vms = {
       5: [{ id: 39, name: 'Referee', target: 5 }, { id: 41, name: 'Queuer', target: 4 }, { id: 9001, name: 'Snack Captain', target: 1, custom: true }],
@@ -249,6 +250,10 @@ describe('editing several events', () => {
         const list = vms[url.searchParams.get('eventID')].filter((r) => r.custom).map((r) => ({ ID: r.id, Name: r.name, Description: r.about || '', TargetNumberPeople: r.target, IsHidden: !r.hidden }));
         return { ok: true, json: async () => ({ d: JSON.stringify(list) }) };
       }
+      // VMS clones from the last event page opened, and never offers that event as a place to clone to.
+      if (url.searchParams.get('ID')) lastEvent = url.searchParams.get('ID');
+      if (call === 'ManageCustomRoles.aspx') return { ok: true, text: async () => 'data: JSON.stringify({ ProgramCode: "FRC" })' };
+      if (call === 'GetEvents') return { ok: true, json: async () => ({ d: Object.keys(vms).filter((id) => id !== lastEvent).map((id) => ({ ID: Number(id), Name: '' })) }) };
       if (init?.method !== 'POST') {
         const roles = vms[url.searchParams.get('ID')];
         return { ok: true, text: async () => (roles ? `<div id="CurrentEvents">${table(1, roles.map((r) => role(r.id, r.name + (r.hidden && !r.custom ? ' (Hidden)' : ''), r.target, 0, 0, 0, r.custom ? '&Custom=1' : '')).join(''))}</div>` : 'Oops') };
@@ -260,7 +265,12 @@ describe('editing several events', () => {
       if (call === 'UpdateTarget') find(body.eventID, body.roleID).target = Number(body.target);
       if (call === 'SetVIMSVisibility') find(body.EventID, body.RoleID).hidden = !body.Value;
       if (call === 'UpdateCustomRole') Object.assign(find(body.eventID, body.ID), { hidden: !body.IsHidden, name: body.Name, about: body.Description, target: body.TargetNumberPeople });
-      if (call === 'CloneRoles') for (const ev of body.Events) for (const id of body.Roles) vms[ev].push({ ...Object.values(vms).flat().find((r) => r.id === Number(id)), id: 9500 });
+      if (call === 'CloneRoles') {
+        const from = vms[lastEvent].filter((r) => body.Roles.includes(String(r.id)));
+        const to = body.Events.filter((id) => id !== lastEvent);
+        if (!from.length || !to.length) return { ok: true, json: async () => ({ d: { Success: false, Message: 'Nothing to clone' } }) };
+        for (const ev of to) vms[ev].push(...from.map((r) => ({ ...r, id: 9500 })));
+      }
       return { ok: true, json: async () => ({ d: call === 'UpdateTarget' ? { Status: 0 } : call === 'CloneRoles' ? { Success: true, Message: '' } : true }) };
     };
   });
@@ -415,6 +425,16 @@ describe('editing several events', () => {
     expect(calls).toEqual([['CloneRoles', { Events: ['6'], Roles: ['9001'] }]]);
     expect($('.vct-m-banner').textContent).toContain('1 saved');
     expect($$('button').some((b) => /^Undo/.test(b.textContent))).toBe(false);
+  });
+
+  it('shows VMS’s own reason when a copy fails', async () => {
+    respond = (call) => (call === 'CloneRoles' ? { Success: false, Message: 'Role limit reached' } : null);
+    await open({ pins });
+    press('Copy custom roles');
+    $$('fieldset').forEach((f) => [...f.querySelectorAll('button')].find((b) => b.textContent === 'All').click());
+    press('Review copies');
+    await saveNow();
+    expect(outcome()).toEqual(['Snack Captain | Add this custom role | ✗ Not saved: VMS said: Role limit reached']);
   });
 
   it('can be switched off in the toolbar menu', async () => {

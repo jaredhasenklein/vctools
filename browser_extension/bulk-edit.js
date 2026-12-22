@@ -7,7 +7,7 @@
 // again after (to see what was really saved).
 
 (function () {
-  const { readEvent, roleKey, customRoles } = globalThis.VCT_COMMON;
+  const { fetchText, readEvent, roleKey, customRoles } = globalThis.VCT_COMMON;
 
   /** POST to one of VMS's page services. Resolves to its `d` value, or undefined if the call failed. */
   async function post(path, body) {
@@ -99,8 +99,24 @@
   }
 
   /**
+   * Clone custom roles from one event to another. Resolves to '' or why it didn't work.
+   * VMS copies from whichever event page was opened last in this sign-in, whatever the request says, so the
+   * source event's page has to be loaded right before. Its list of events to clone into shows whether that took.
+   */
+  async function clone(sourceEventId, eventId, roleIds) {
+    const page = '/VMS/Events/ManageCustomRoles.aspx';
+    const html = await fetchText(`${page}?ID=${encodeURIComponent(sourceEventId)}`);
+    const program = html?.match(/ProgramCode:\s*"(\w+)"/)?.[1];
+    const offered = program && await post(`${page}/GetEvents`, { ProgramCode: program });
+    if (!Array.isArray(offered)) return 'Couldn’t open Manage Custom Roles';
+    if (!offered.some((e) => String(e.ID) === eventId)) return 'VMS doesn’t offer this event to copy into';
+    const answer = await post(`${page}/CloneRoles`, { Events: [eventId], Roles: roleIds });
+    return answer?.Success ? '' : `VMS said: ${String(answer?.Message || 'no reason given').slice(0, 200)}`;
+  }
+
+  /**
    * Copy custom roles into other events with VMS's own Clone (Manage Custom Roles):
-   * [{ ev, key, name, field: 'copy', sourceId }]. Same results as saveChanges.
+   * [{ ev, key, name, field: 'copy', sourceId, sourceEventId }]. Same results as saveChanges.
    * An event that already has a custom role of that name is skipped, so none are doubled.
    */
   async function copyRoles(copies, onProgress = () => {}) {
@@ -121,11 +137,11 @@
       }
       if (!before) failed = true;
       if (sent.length) {
-        await post('/VMS/Events/ManageCustomRoles.aspx/CloneRoles', { Events: [ev.id], Roles: sent.map((c) => c.sourceId) });
+        const problem = await clone(sent[0].sourceEventId, ev.id, sent.map((c) => c.sourceId));
         const after = await readEvent(ev.id, { fresh: true });
         for (const c of sent) {
           const ok = !!after && has(after, c);
-          results.push({ ...c, state: ok ? 'saved' : 'failed', note: ok ? '' : after ? 'VMS didn’t copy it' : 'Couldn’t confirm. Check this event in VMS' });
+          results.push({ ...c, state: ok ? 'saved' : 'failed', note: ok ? '' : after ? problem || 'VMS didn’t copy it' : 'Couldn’t confirm. Check this event in VMS' });
           if (!ok) failed = true;
         }
       }
