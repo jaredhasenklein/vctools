@@ -339,6 +339,11 @@ describe('event switcher', () => {
     expect(wrap.querySelector('summary').getAttribute('aria-label')).toContain('Switch event');
   });
 
+  it('links the event name on the event page too', async () => {
+    await loadPage('/VMS/Events/EventDetails.aspx?ID=5', page('Event Details', ''), { pins });
+    expect(at(document.querySelector('.vct-switch-event a.vct-switch-name-here'))).toBe('/VMS/Events/EventDetails.aspx?ID=5');
+  });
+
   it('lists all events when none are pinned, and loads the dashboard once', async () => {
     await loadPage('/VMS/Events/EventDetails.aspx?ID=5', page('Event Details', ''));
     const d = await open();

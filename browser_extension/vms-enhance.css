@@ -530,7 +530,8 @@ html.vct-f-eventSwitcher .vct-switch-only { display: inline; }
 #vct-topbar .vct-switch-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
 #vct-topbar .vct-switch-name-here { min-width: 0; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #vct-topbar .vct-crumbs > .vct-switch-wrap > .vct-switch-name-here { max-width: 300px; }
-#vct-topbar a.vct-switch-name-here:hover { color: #1c64b4; text-decoration: underline; }
+#vct-topbar a.vct-switch-name-here { color: #1c64b4; }
+#vct-topbar a.vct-switch-name-here:hover { text-decoration: underline; }
 #vct-topbar .vct-switch { flex: none; }
 #vct-topbar .vct-switch > summary {
   justify-content: center;

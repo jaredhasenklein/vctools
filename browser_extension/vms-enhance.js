@@ -321,7 +321,8 @@
 
     if (page === 'event' && info) {
       root.classList.add('vct-has-head', 'vct-has-eventhead');
-      crumbs.replaceChildren(sep(), eventHead(null));
+      const id = eventIdFrom(location);
+      crumbs.replaceChildren(sep(), eventHead(id && eventUrl(id)));
       const tabs = [...document.querySelectorAll('#EventDetailTabs > li > a')];
       if (tabs.length) {
         const sub = el('div', { className: 'vct-bar-sub' });
@@ -382,7 +383,7 @@
     return url.href;
   }
 
-  /** The event name (a link back to the event, except on the event's own page), then an arrow button that opens the menu. */
+  /** The event name (a link to the event's main page), then an arrow button that opens the menu. */
   function withSwitcher(nameNode, name) {
     nameNode.classList.add('vct-switch-name-here');
     return el('span', { className: 'vct-switch-wrap vct-switch-event' }, nameNode, eventSwitcher(name));
