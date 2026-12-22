@@ -4,7 +4,7 @@
 //
 // Privacy: this script never reads, stores, or sends volunteer data. On pages that list
 // people it touches only structure (tabs, buttons, headers). It fetches two pages: an event
-// page, for role names and IDs (previous/next role links, and checking a role exists before
+// page, for role names, IDs, and counts (the role menu, previous/next links, and checking a role exists before
 // switching events), and the user's own dashboard, for event names, IDs, and dates.
 
 (async function () {
@@ -272,8 +272,10 @@
       // Hide only VMS's event column; the role target and "Allow volunteers to apply" controls stay on the page.
       info.closest('[class*="col-"]')?.classList.add('vct-event-col');
       crumbs.replaceChildren(sep(), eventHead(eventLink()?.href));
+      const roleName = title?.textContent.trim() || 'Role';
       const sub = el('div', { className: 'vct-bar-sub' },
-        el('span', { className: 'vct-sub-title' }, icon('role'), title?.textContent.trim() || ''),
+        el('span', { className: 'vct-sub-title' }, icon('role'),
+          el('span', { className: 'vct-switch-wrap vct-switch-role' }, el('span', { className: 'vct-switch-plain', textContent: roleName }), roleSwitcher(roleName))),
         el('span', { id: 'vct-role-nav-slot' }),
         el('span', { className: 'vct-role-flyouts' }),
         el('span', { className: 'vct-sub-context' }));
@@ -373,73 +375,69 @@
     return url.href;
   }
 
-  /** The plain event name and the menu version together; CSS shows one, so the menu switch applies live. */
+  /** The plain name and the menu version together; CSS shows one, so the toolbar switches apply live. */
   function withSwitcher(plain, name, mainHref) {
     plain.classList.add('vct-switch-plain');
-    return el('span', { className: 'vct-switch-wrap' }, plain, eventSwitcher(name, mainHref));
+    return el('span', { className: 'vct-switch-wrap vct-switch-event' }, plain, eventSwitcher(name, mainHref));
   }
 
-  function eventSwitcher(name, mainHref) {
-    const here = new URL(location.href);
-    const currentId = here.searchParams.get(eventParam(here));
+  /**
+   * A name that opens a searchable list of links (events or roles).
+   * `load(showAll)` returns { groups: [{ title, items }], toggle, search, summary }, or { error }.
+   *   items: [{ href, name, note, current, onPick }]; toggle: label of the short/full list button, '' for none.
+   *   summary(shown, total) is the line above the list.
+   */
+  function switcher({ name, title, lead, searchLabel, loading, load }) {
     const d = el('details', { className: 'vct-menu vct-switch' });
-    const sum = el('summary', { title: `${name}: switch event` }, el('span', { className: 'vct-event-name', textContent: name }), el('span', { className: 'vct-caret', textContent: '▾' }));
+    const sum = el('summary', { title }, el('span', { className: 'vct-switch-label', textContent: name }), el('span', { className: 'vct-caret', textContent: '▾' }));
     const panel = el('div', { className: 'vct-menu-list vct-switch-panel' });
     d.append(sum, panel);
 
     const status = el('div', { className: 'vct-count vct-switch-status' });
     status.setAttribute('role', 'status');
-    const search = el('input', { type: 'search', className: 'vct-input', placeholder: 'Search all events' });
-    search.setAttribute('aria-label', 'Search all events');
+    const search = el('input', { type: 'search', className: 'vct-input', placeholder: searchLabel });
+    search.setAttribute('aria-label', searchLabel);
     search.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); }); // would submit VMS's form
     const list = el('div', { className: 'vct-switch-list' });
     const toggle = button('', { className: 'vct-switch-toggle' });
     let showAll = false;
     let opened = 0; // ignores a slow list that arrives after the menu changed
 
-    const item = (ev) => {
-      const a = el('a', { href: switchUrl(ev.id), title: ev.name }, el('span', { className: 'vct-switch-name', textContent: ev.name }), el('span', { className: 'vct-pin-date', textContent: ev.start }));
-      if (ev.id === currentId) a.setAttribute('aria-current', 'true');
+    const link = (it) => {
+      const a = el('a', { href: it.href, title: it.name }, el('span', { className: 'vct-switch-name', textContent: it.name }), el('span', { className: 'vct-pin-date', textContent: it.note }));
+      if (it.current) a.setAttribute('aria-current', 'true');
       a.addEventListener('click', (e) => {
-        if (PAGE !== 'role' || e.metaKey || e.ctrlKey || e.shiftKey || ev.id === currentId) return;
+        if (!it.onPick || it.current || e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault();
         status.textContent = 'Opening…';
-        openRoleAt(ev.id, a.href);
+        it.onPick();
       });
       return a;
     };
 
     async function render() {
       const turn = ++opened;
-      const pins = Object.entries(settings.pins).map(([id, p]) => ({ id, ...p }));
-      const all = showAll || !pins.length;
-      search.hidden = !all;
-      search.value = '';
-      toggle.hidden = !pins.length;
-      toggle.textContent = all ? '★ Show pinned events' : 'Show all events';
-      status.textContent = '';
       list.replaceChildren();
-      if (!all) {
-        list.append(el('div', { className: 'vct-switch-group', textContent: '★ Pinned events' }), ...pins.map(item));
-        return;
-      }
-      status.textContent = 'Loading your events…';
-      const groups = await allEvents();
+      search.value = '';
+      search.hidden = true;
+      toggle.hidden = true;
+      status.textContent = loading;
+      const res = await load(showAll);
       if (turn !== opened) return;
-      if (!groups) {
-        status.textContent = 'Couldn’t load your events. Open My Dashboard to choose one.';
+      if (res.error) {
+        status.textContent = res.error;
         return;
       }
-      // The program of the event on screen first; other programs keep the dashboard's order.
-      const isHere = (g) => g.events.some((ev) => ev.id === currentId);
-      const rows = [...groups].sort((a, b) => isHere(b) - isHere(a)).map((g) => {
-        const head = el('div', { className: 'vct-switch-group', textContent: g.program });
-        const links = g.events.map((ev) => ({ a: item(ev), text: ev.name.toLowerCase() }));
+      toggle.hidden = !res.toggle;
+      toggle.textContent = res.toggle;
+      const rows = res.groups.map((g) => {
+        const head = el('div', { className: 'vct-switch-group', textContent: g.title });
+        const links = g.items.map((it) => ({ a: link(it), text: it.name.toLowerCase() }));
         list.append(head, ...links.map((l) => l.a));
         return { head, links };
       });
       const total = rows.reduce((n, g) => n + g.links.length, 0);
-      search.oninput = () => {
+      const update = () => {
         const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
         let shown = 0;
         for (const { head, links } of rows) {
@@ -451,10 +449,12 @@
           head.hidden = !inGroup;
           shown += inGroup;
         }
-        status.textContent = words.length ? `${shown} of ${total} events` : `${total} events`;
+        status.textContent = res.summary(shown, total);
       };
-      search.oninput();
-      search.focus();
+      search.oninput = update;
+      update();
+      search.hidden = !res.search;
+      if (res.search) search.focus();
     }
 
     toggle.addEventListener('click', () => { showAll = !showAll; render(); });
@@ -464,9 +464,80 @@
     d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && d.open) { d.open = false; sum.focus(); } });
     document.addEventListener('click', (e) => { if (!d.contains(e.target)) d.open = false; });
 
-    if (mainHref) panel.append(el('a', { className: 'vct-switch-main', href: mainHref, textContent: '← Back to this event’s main page' }));
+    if (lead) panel.append(lead);
     panel.append(search, status, list, toggle);
     return d;
+  }
+
+  function eventSwitcher(name, mainHref) {
+    const here = new URL(location.href);
+    const currentId = here.searchParams.get(eventParam(here));
+    const item = (ev) => {
+      const href = switchUrl(ev.id);
+      return { href, name: ev.name, note: ev.start, current: ev.id === currentId, onPick: PAGE === 'role' ? () => openRoleAt(ev.id, href) : null };
+    };
+    return switcher({
+      name,
+      title: `${name}: switch event`,
+      lead: mainHref && el('a', { className: 'vct-switch-main', href: mainHref, textContent: '← Back to this event’s main page' }),
+      searchLabel: 'Search all events',
+      loading: 'Loading your events…',
+      async load(showAll) {
+        const pins = Object.entries(settings.pins).map(([id, p]) => ({ id, ...p }));
+        if (pins.length && !showAll) {
+          return { groups: [{ title: '★ Pinned events', items: pins.map(item) }], toggle: 'Show all events', search: false, summary: () => '' };
+        }
+        const groups = await allEvents();
+        if (!groups) return { error: 'Couldn’t load your events. Open My Dashboard to choose one.' };
+        // The program of the event on screen first; other programs keep the dashboard's order.
+        const isHere = (g) => g.events.some((ev) => ev.id === currentId);
+        return {
+          groups: [...groups].sort((a, b) => isHere(b) - isHere(a)).map((g) => ({ title: g.program, items: g.events.map(item) })),
+          toggle: pins.length ? '★ Show pinned events' : '',
+          search: true,
+          summary: (shown, total) => (shown === total ? `${total} events` : `${shown} of ${total} events`),
+        };
+      },
+    });
+  }
+
+  /** Role page: this event's roles that still need volunteers, or all of them. */
+  function roleSwitcher(name) {
+    const params = new URL(location.href).searchParams;
+    const eventId = params.get('ID');
+    const roleId = params.get('RoleID');
+    return switcher({
+      name,
+      title: `${name}: switch role`,
+      searchLabel: 'Search roles',
+      loading: 'Loading roles…',
+      async load(showAll) {
+        // Always fresh: the counts change as volunteers are assigned.
+        const roles = await eventRoles(eventId, { fresh: true });
+        if (!roles?.length) return { error: 'Couldn’t load this event’s roles. Use Back to event to choose one.' };
+        const counted = roles.every((r) => r.target !== null && r.assigned !== null);
+        const all = showAll || !counted;
+        const shownRoles = all ? roles : roles.filter((r) => r.assigned < r.target);
+        const groups = [];
+        for (const r of shownRoles) {
+          if (groups.at(-1)?.title !== r.group) groups.push({ title: r.group, items: [] });
+          const url = new URL(location.href);
+          url.searchParams.set('RoleID', r.id);
+          url.hash = '';
+          groups.at(-1).items.push({ href: url.href, name: r.name, note: counted ? `${r.assigned} of ${r.target} assigned` : '', current: r.id === roleId });
+        }
+        return {
+          groups,
+          toggle: !counted ? '' : all ? 'Show only roles that need volunteers' : 'Show all roles',
+          search: shownRoles.length > 0,
+          summary: (shown, total) => {
+            if (!total) return 'Every role has met its target.';
+            const n = shown === total ? `${total}` : `${shown} of ${total}`;
+            return all ? `${n} roles` : `${n} ${total === 1 ? 'role needs' : 'roles need'} volunteers`;
+          },
+        };
+      },
+    });
   }
 
   /** VMS shows an error page for a role the event doesn't have, so go to the event's main page instead. */
@@ -957,22 +1028,38 @@
     }
   }
 
-  /** An event's roles as [{ id, name }] in the order its page lists them, or null. Kept in this tab for 10 minutes. */
-  async function eventRoles(eventId) {
+  /**
+   * An event's roles as [{ id, name, group, target, assigned }] in the order its page lists them, or null.
+   * Kept in this tab for 10 minutes; `fresh` skips that copy. Counts are null if VMS drops their columns.
+   */
+  async function eventRoles(eventId, { fresh = false } = {}) {
     const key = `vct-roles-${eventId}`;
-    try {
+    if (!fresh) try {
       const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
       if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached.roles;
     } catch { /* storage unavailable */ }
     const doc = await fetchPage(eventUrl(eventId));
     if (!doc) return null;
-    // Role names and IDs only.
+    // Role names, IDs, and counts only.
     // VMS sorts each table by role name in the browser, so match that order: Key roles A to Z, then Non-key.
-    const roles = [...doc.querySelectorAll('#CurrentEvents table.EventRoleTable')].flatMap((t) =>
-      [...t.querySelectorAll('tbody tr td:first-child a')]
-        .map((a) => ({ id: new URL(a.getAttribute('href'), location.href).searchParams.get('RoleID'), name: a.textContent.trim() }))
+    const roles = [...doc.querySelectorAll('#CurrentEvents table.EventRoleTable')].flatMap((t) => {
+      const targetCol = colIndex(t, 'Role Target');
+      const assignedCol = colIndex(t, 'Total Volunteer Assignments');
+      const group = t.closest('[id^="groupDetail"]')?.id === 'groupDetail1' ? 'Key roles' : 'Non-key roles';
+      return [...(t.tBodies[0]?.rows || [])]
+        .map((row) => {
+          const a = row.cells[0]?.querySelector('a');
+          return {
+            id: a && new URL(a.getAttribute('href'), location.href).searchParams.get('RoleID'),
+            name: a?.textContent.trim(),
+            group,
+            target: targetCol >= 0 ? num(row.cells[targetCol]) : null,
+            assigned: assignedCol >= 0 ? num(row.cells[assignedCol]) : null,
+          };
+        })
         .filter((r) => r.id)
-        .sort((x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' })));
+        .sort((x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' }));
+    });
     try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), roles })); } catch { /* ignore */ }
     return roles;
   }

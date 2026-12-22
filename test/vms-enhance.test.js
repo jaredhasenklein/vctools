@@ -325,6 +325,7 @@ describe('event switcher', () => {
     search.dispatchEvent(new Event('input'));
     expect(links(d).map((a) => a.title)).toEqual(['Agrestic Qualifier']);
     d.querySelector('.vct-switch-toggle').click();
+    await settle();
     expect(links(d)).toHaveLength(2);
   });
 
@@ -344,6 +345,27 @@ describe('event switcher', () => {
     document.documentElement.className = '';
     await loadPage('/VMS/Volunteers/VolunteerDetails.aspx?ID=5&RoleID=39&PeopleID=1', page('Volunteer Details'), { pins });
     expect(at(links(await open())[1])).toBe('/VMS/Events/EventDetails.aspx?ID=6');
+  });
+
+  it('lists roles still below target, then all roles, changing only the role', async () => {
+    const row = (id, name, target, assigned) => `<tr><td><a href="/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=${id}">${name}</a></td><td>${target}</td><td>${assigned}</td></tr>`;
+    const table = (n, rows) => `<div id="groupDetail${n}"><table class="EventRoleTable"><thead><tr><th>Event Role</th><th>Role Target</th><th>Total Volunteer<br>Assignments</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    let assigned = 0;
+    globalThis.fetch = window.fetch = async () => ({ ok: true, text: async () => `<div id="CurrentEvents">${table(1, row(39, 'Referee', 1, 1) + row(40, 'Emcee', 2, assigned))}${table(2, row(41, 'Queuer', 4, 3))}</div>` });
+    await loadPage('/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=39', page());
+    const d = document.querySelector('.vct-switch-role .vct-switch');
+    const reopen = async () => { d.open = true; d.dispatchEvent(new Event('toggle')); await settle(); await settle(); await settle(); };
+    await reopen();
+    expect(links(d).map((a) => a.textContent)).toEqual(['Emcee0 of 2 assigned', 'Queuer3 of 4 assigned']);
+    expect(at(links(d)[0])).toBe('/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=40');
+    d.querySelector('.vct-switch-toggle').click();
+    await settle(); await settle(); await settle();
+    expect(links(d).map((a) => a.title)).toEqual(['Emcee', 'Referee', 'Queuer']);
+    expect(links(d)[1].getAttribute('aria-current')).toBe('true');
+    // Counts are read again each time, so a role filled since then drops off the short list.
+    assigned = 2;
+    await reopen();
+    expect(links(d).map((a) => a.title)).toEqual(['Queuer']);
   });
 
   it('explains on the event page when the role was missing there', async () => {

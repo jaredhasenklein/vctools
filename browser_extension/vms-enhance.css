@@ -489,6 +489,7 @@ html.vct-f-topBar.vct-p-role .secondarySection { padding: 8px 0; }
 .vct-menu { position: relative; }
 .vct-menu-list {
   position: absolute;
+  z-index: 10; /* over menus on the row below */
   right: 0;
   top: calc(100% + 6px);
   min-width: 220px;
@@ -521,10 +522,14 @@ html.vct-f-topBar #vct-event-bar .vct-sep { display: none !important; }
   #vct-search-slot #SearchTextBox { width: 150px; }
 }
 
-/* Event switcher: the plain event name, or the same name as a menu */
+/* Event and role switchers: the plain name, or the same name as a menu */
 .vct-switch { display: none; }
-html.vct-f-eventSwitcher .vct-switch-plain { display: none !important; }
-html.vct-f-eventSwitcher .vct-switch { display: block; }
+html.vct-f-eventSwitcher .vct-switch-event > .vct-switch-plain,
+html.vct-f-roleSwitcher .vct-switch-role > .vct-switch-plain { display: none !important; }
+html.vct-f-eventSwitcher .vct-switch-event > .vct-switch,
+html.vct-f-roleSwitcher .vct-switch-role > .vct-switch { display: block; }
+#vct-topbar .vct-switch-label { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#vct-topbar .vct-switch-role .vct-switch > summary { margin-left: 0; }
 #vct-topbar .vct-switch-wrap { display: flex; min-width: 0; }
 #vct-topbar .vct-switch { min-width: 0; }
 #vct-topbar .vct-switch > summary { max-width: 100%; box-sizing: border-box; padding: 2px 6px; margin-left: -6px; color: inherit; }
@@ -537,7 +542,7 @@ html.vct-f-eventSwitcher .vct-switch { display: block; }
 .vct-switch-status:empty { display: none; }
 .vct-switch-list { max-height: min(420px, 60vh); overflow-y: auto; overscroll-behavior: contain; }
 .vct-switch-group { position: sticky; top: 0; padding: 6px 10px; background: #fff; font: 700 12px Arial, sans-serif; color: #52606d; }
-#vct-topbar .vct-switch-list > a { display: flex; align-items: baseline; gap: 12px; padding: 7px 10px; border-radius: 6px; line-height: 1.3; }
+#vct-topbar .vct-switch-list > a { display: flex; align-items: baseline; gap: 12px; padding: 7px 10px; border-radius: 6px; line-height: 1.3; font-weight: normal; }
 #vct-topbar .vct-switch-list > a:hover, #vct-topbar .vct-switch-list > a:focus-visible { background: #eef3fa; }
 #vct-topbar .vct-switch-list > a[aria-current] { font-weight: 700; color: #1c64b4; }
 .vct-switch-name { flex: 1; min-width: 0; }

@@ -11,7 +11,7 @@ It also makes VMS easier to use, with every change switchable from the extension
 - **Event switcher:** the event name in the top bar is a menu of your pinned events, with a button for all events (all are listed if none are pinned). Role and report pages keep the same role or report; volunteer pages go to the event's main page, and so does a role the other event doesn't have.
 - **Dashboard:** event search, jump-to-program links, pinned events, no inner scroll boxes, one-line event names.
 - **Event page:** Key / Non-key jump links, progress bars, filters (Needs volunteers, Has applicants, Key only, Hide hidden roles), and All Reports as a grid of cards.
-- **Role page:** clearer action buttons (the two Hide buttons marked as risky), tidier tabs, previous / next role links.
+- **Role page:** the role name is a menu of roles that still need volunteers (assigned below target), with a button for all roles; clearer action buttons (the two Hide buttons marked as risky), tidier tabs, previous / next role links.
 - **Person page:** sticky tabs and a jump link, a readable legend.
 - **Reports:** matching toolbar buttons, sort, filter, row count, and a header that stays visible.
 

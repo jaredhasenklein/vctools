@@ -29,6 +29,7 @@
 
     { key: 'roleButtons', group: 'Role page', label: 'Clearer action buttons', hint: 'Icons, and the two Hide buttons marked as risky' },
     { key: 'roleTabs', group: 'Role page', label: 'Tidier applicant tabs', hint: 'One-line labels, empty tabs greyed' },
+    { key: 'roleSwitcher', group: 'Role page', label: 'Role switcher', hint: 'The role name in the top bar opens a menu of roles that still need volunteers, or all roles' },
     { key: 'rolePrevNext', group: 'Role page', label: 'Previous / next role links' },
 
     { key: 'personTabs', group: 'Person page', label: 'Sticky tabs and jump link' },
