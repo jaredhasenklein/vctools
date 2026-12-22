@@ -54,6 +54,50 @@
     return role.custom ? `custom:${plainRoleName(role.name).toLowerCase()}` : `role:${role.id}`;
   }
 
+  /** CSV text -> rows of cells. Handles quoted commas, "" quotes, and line breaks inside quotes. */
+  function parseCsv(csv) {
+    const rows = [];
+    let row = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < csv.length; i++) {
+      const ch = csv[i];
+      if (quoted) {
+        if (ch === '"' && csv[i + 1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') quoted = false;
+        else cell += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && csv[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+
+  /** Rows of cells as { text, html }, to paste into a spreadsheet cell for cell. */
+  function rowsToCopy(rows) {
+    const table = el('table', {}, ...rows.map((r) => el('tr', {}, ...r.map((c) => el('td', { textContent: c })))));
+    return { text: rows.map((r) => r.map((c) => c.replace(/\s+/g, ' ')).join('\t')).join('\n'), html: table.outerHTML };
+  }
+
+  /** Copy { text, html? }. Resolves to whether it worked. */
+  async function copy({ text, html }) {
+    try {
+      if (html && navigator.clipboard.write && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({
+          'text/plain': new Blob([text], { type: 'text/plain' }),
+          'text/html': new Blob([html], { type: 'text/html' }),
+        })]);
+      } else await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** The HTML of a VMS page the user can already open; null when offline or VMS has a hiccup. */
   async function fetchText(url) {
     try {
@@ -78,13 +122,29 @@
   }
 
   /**
+   * An event's custom roles as VMS's Manage Custom Roles page keeps them, or null:
+   * [{ ID, Name, Description, TargetNumberPeople, IsHidden }].
+   * Despite its name, IsHidden is true when volunteers CAN apply (that page shows it as "Allow Applications").
+   */
+  async function customRoles(eventId) {
+    try {
+      const res = await fetch(`/VMS/Services/CustomRoleService.asmx/GetCustomRoles?eventID=${encodeURIComponent(eventId)}`, { credentials: 'include', headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      const list = res.ok ? JSON.parse((await res.json()).d) : null;
+      return Array.isArray(list) ? list : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * An event's roles in the order its page lists them, and when they were read, or null if they can't be read:
-   * { at, roles: [{ id, custom, name, group, target, assigned, tentative, applicants, express }] }.
-   * `applicants` applied for the role and aren't assigned yet; `express` is whether VMS offers an express link.
+   * { at, title, reports: [{ id, name }], roles: [{ id, custom, name, group, target, assigned, tentative, applicants, express, open }] }.
+   * `applicants` applied for the role and aren't assigned yet; `express` is whether VMS offers an express link;
+   * `open` is whether volunteers can apply (null if unknown).
    * Kept in this tab for 10 minutes; `fresh` skips that copy. A count is null if VMS drops its column.
    */
   async function readEvent(eventId, { fresh = false } = {}) {
-    const key = `vct-event-roles-${eventId}`;
+    const key = `vct-event-${eventId}`;
     if (!fresh) try {
       const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
       if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached;
@@ -105,12 +165,20 @@
         .map((row) => {
           const a = row.cells[0]?.querySelector('a');
           const counts = Object.fromEntries(Object.entries(cols).map(([k, i]) => [k, i >= 0 ? num(row.cells[i]) : null]));
-          return a && { ...roleFrom(a.getAttribute('href')), name: tidy(a.textContent), group, ...counts, express: !!row.querySelector('a[href*="ExpressInvite.aspx" i]') };
+          return a && { ...roleFrom(a.getAttribute('href')), name: tidy(a.textContent), group, ...counts, express: !!row.querySelector('a[href*="ExpressInvite.aspx" i]'), open: !/\(hidden\)$/i.test(tidy(a.textContent)) };
         })
         .filter((r) => r?.id)
         .sort((x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' }));
     });
-    const read = { at: Date.now(), roles };
+    // The event page doesn't say whether volunteers can apply to a custom role; Manage Custom Roles does.
+    if (roles.some((r) => r.custom)) {
+      const list = await customRoles(eventId);
+      for (const r of roles) if (r.custom) r.open = list?.find((c) => String(c.ID) === r.id)?.IsHidden ?? null;
+    }
+    const reports = [...doc.querySelectorAll('#ReportTableDiv tbody td:first-child a')]
+      .map((a) => ({ id: new URL(a.getAttribute('href'), location.href).searchParams.get('ReportID'), name: tidy(a.textContent) }))
+      .filter((r) => r.id);
+    const read = { at: Date.now(), title: tidy(doc.querySelector('.secondarySection h2')?.textContent), reports, roles };
     try { sessionStorage.setItem(key, JSON.stringify(read)); } catch { /* ignore */ }
     return read;
   }
@@ -150,5 +218,5 @@
     return groups;
   }
 
-  globalThis.VCT_COMMON = { el, button, colIndex, num, eventUrl, eventIdFrom, roleUrl, roleFrom, roleKey, plainRoleName, fetchText, inTurn, readEvent, eventRoles, rememberEvents, allEvents };
+  globalThis.VCT_COMMON = { el, button, colIndex, num, eventUrl, eventIdFrom, roleUrl, roleFrom, roleKey, plainRoleName, fetchText, inTurn, parseCsv, rowsToCopy, copy, customRoles, readEvent, eventRoles, rememberEvents, allEvents };
 })();

@@ -23,28 +23,7 @@ async function exportReport() {
   return { text, fileName: `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.csv` };
 }
 
-/** CSV text -> rows of cells. Handles quoted commas, "" quotes, and line breaks inside quotes. */
-function parseCsv(csv) {
-  const rows = [];
-  let row = [];
-  let cell = '';
-  let quoted = false;
-  for (let i = 0; i < csv.length; i++) {
-    const ch = csv[i];
-    if (quoted) {
-      if (ch === '"' && csv[i + 1] === '"') { cell += '"'; i++; }
-      else if (ch === '"') quoted = false;
-      else cell += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ',') { row.push(cell); cell = ''; }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && csv[i + 1] === '\n') i++;
-      row.push(cell); rows.push(row); row = []; cell = '';
-    } else cell += ch;
-  }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  return rows;
-}
+const { parseCsv } = globalThis.VCT_COMMON; // vms-common.js, loaded on every VMS page
 
 /** Tab-separated text (plain-text fallback). Tabs and line breaks inside a cell are flattened. */
 function csvToTsv(csv) {

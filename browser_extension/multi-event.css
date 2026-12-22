@@ -100,6 +100,7 @@ html.vct-f-multiEventView:not(.vct-f-topBar) #vct-multi-entry { display: flex; }
 /* Editing. Orange means the change reaches more than one event. */
 #vct-multi .vct-m-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 16px; background: #eef3fa; border-bottom: 1px solid #c5d6ec; }
 #vct-multi .vct-m-banner strong { font-size: 15px; }
+#vct-multi .vct-m-banner .vct-m-status { margin-left: 0; font-size: 14px; font-weight: 700; color: #1f2933; }
 #vct-multi .vct-m-several { background: #ffe3b0; border-bottom: 2px solid #e69f00; }
 #vct-multi .vct-m-save { background: #a84300; border-color: #a84300; color: #fff; font-weight: 700; }
 #vct-multi td.vct-m-edit { padding: 2px 6px 2px 10px; }
@@ -118,3 +119,4 @@ html.vct-f-multiEventView:not(.vct-f-topBar) #vct-multi-entry { display: flex; }
 #vct-multi .vct-m-changes td { padding-right: 28px; }
 #vct-multi td.vct-m-saved { color: #1e6b32; }
 #vct-multi td.vct-m-failed { color: #a61b1b; font-weight: 700; }
+#vct-multi thead .vct-m-copy { margin-top: 4px; font-weight: normal; white-space: nowrap; }

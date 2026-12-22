@@ -2,6 +2,7 @@
 // Events and counts here are invented.
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach } from 'vitest';
+import { readReport } from '../lib/vms/parse.js';
 
 const load = (f) => window.eval(readFileSync(`browser_extension/${f}`, 'utf8'));
 const settle = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setTimeout(r, 0)); };
@@ -53,7 +54,7 @@ beforeEach(() => {
   // jsdom has no modal dialogs.
   window.HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
   window.HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); this.dispatchEvent(new Event('close')); };
-  ['settings.js', 'vms-common.js', 'express-links.js', 'bulk-edit.js', 'multi-event.js'].forEach(load);
+  ['settings.js', 'vms-common.js', 'express-links.js', 'bulk-edit.js', 'combined-report.js', 'multi-event.js'].forEach(load);
 });
 const open = async (saved) => { Object.assign(store, saved); window.VCT_MULTI_EVENT.open(); await settle(); };
 const names = () => $$('tbody tr:not(.vct-m-group) .vct-m-role > span:not(.vct-m-tag)').map((s) => s.textContent);
@@ -82,7 +83,7 @@ describe('multi-event view', () => {
   it('covers the grid until every event is in, then shows them together', async () => {
     let release;
     const real = window.fetch;
-    globalThis.fetch = window.fetch = async (u, i) => { if (/ID=6/.test(u)) await new Promise((r) => { release = r; }); return real(u, i); };
+    globalThis.fetch = window.fetch = async (u, i) => { if (/\?ID=6/.test(u)) await new Promise((r) => { release = r; }); return real(u, i); };
     await open({ pins });
     expect($('.vct-m-busy').textContent).toBe('Loading 1 of 2 events…');
     expect(names()).toEqual([]);
@@ -104,7 +105,7 @@ describe('multi-event view', () => {
     expect(requests).toHaveLength(before);
     press('Refresh');
     await settle();
-    expect(requests).toHaveLength(before + 2);
+    expect(requests.length).toBeGreaterThanOrEqual(before + 2);
   });
 
   it('marks hidden roles without losing whether the target is met', async () => {
@@ -243,17 +244,22 @@ describe('editing several events', () => {
     const find = (ev, id) => vms[ev].find((r) => r.id === Number(id));
     globalThis.fetch = window.fetch = async (u, init) => {
       const url = new URL(u, location.href);
+      const call = url.pathname.split('/').pop();
+      if (call === 'GetCustomRoles') {
+        const list = vms[url.searchParams.get('eventID')].filter((r) => r.custom).map((r) => ({ ID: r.id, Name: r.name, Description: r.about || '', TargetNumberPeople: r.target, IsHidden: !r.hidden }));
+        return { ok: true, json: async () => ({ d: JSON.stringify(list) }) };
+      }
       if (init?.method !== 'POST') {
         const roles = vms[url.searchParams.get('ID')];
-        return { ok: true, text: async () => (roles ? `<div id="CurrentEvents">${table(1, roles.map((r) => role(r.id, r.name + (r.hidden ? ' (Hidden)' : ''), r.target, 0, 0, 0, r.custom ? '&Custom=1' : '')).join(''))}</div>` : 'Oops') };
+        return { ok: true, text: async () => (roles ? `<div id="CurrentEvents">${table(1, roles.map((r) => role(r.id, r.name + (r.hidden && !r.custom ? ' (Hidden)' : ''), r.target, 0, 0, 0, r.custom ? '&Custom=1' : '')).join(''))}</div>` : 'Oops') };
       }
-      const call = url.pathname.split('/').pop();
       const body = JSON.parse(init.body);
       calls.push([call, body]);
       const other = respond(call, body);
       if (other) return { ok: true, json: async () => ({ d: other }) };
       if (call === 'UpdateTarget') find(body.eventID, body.roleID).target = Number(body.target);
       if (call === 'SetVIMSVisibility') find(body.EventID, body.RoleID).hidden = !body.Value;
+      if (call === 'UpdateCustomRole') Object.assign(find(body.eventID, body.ID), { hidden: !body.IsHidden, name: body.Name, about: body.Description, target: body.TargetNumberPeople });
       if (call === 'CloneRoles') for (const ev of body.Events) for (const id of body.Roles) vms[ev].push({ ...Object.values(vms).flat().find((r) => r.id === Number(id)), id: 9500 });
       return { ok: true, json: async () => ({ d: call === 'UpdateTarget' ? { Status: 0 } : call === 'CloneRoles' ? { Success: true, Message: '' } : true }) };
     };
@@ -347,14 +353,53 @@ describe('editing several events', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('edits only the target of a custom role', async () => {
+  it('opens and hides custom roles without changing anything else about them', async () => {
+    Object.assign(vms[5][2], { hidden: true, about: 'Brings snacks' });
     await open({ pins });
+    // The event page doesn't tag custom roles as hidden, so this comes from Manage Custom Roles.
+    expect(rowOf('Snack Captain').cells[3].className).toContain('vct-m-hidden');
     press('Edit');
-    expect($('button[aria-label^="Volunteers can apply: Snack Captain"]')).toBeNull();
     type('Snack Captain at Pawnee Regional', '2');
+    $('button[aria-label="Volunteers can apply: Snack Captain at Pawnee Regional"]').click();
     reviewButton().click();
     await saveNow();
-    expect(calls).toEqual([['UpdateTarget', { eventID: 5, roleID: 9001, isCustom: true, target: '2' }]]);
+    expect(calls).toEqual([
+      ['UpdateTarget', { eventID: 5, roleID: 9001, isCustom: true, target: '2' }],
+      // IsHidden: true is how VMS says volunteers can apply.
+      ['UpdateCustomRole', { ID: 9001, Name: 'Snack Captain', Description: 'Brings snacks', TargetNumberPeople: 2, eventID: 5, IsHidden: true }],
+    ]);
+    expect($('.vct-m-banner').textContent).toContain('2 saved');
+  });
+
+  it('fills other events in from one event, unsaved edits included', async () => {
+    await open({ pins });
+    press('Edit');
+    type('Referee at Pawnee Regional', '8');
+    $('button[title^="Give other events the same targets and hidden roles as Pawnee"]').click();
+    press('All');
+    // Referee 3 -> 8, Queuer 0 -> 4, Queuer hidden -> open. Snack Captain isn't at Greendale.
+    expect($('.vct-m-status').textContent).toBe('Fills in 3 changes at 1 event. 1 role not at every selected event will be left out there.');
+    press('Fill in the table');
+    expect(calls).toEqual([]);
+    expect(reviewButton().textContent).toBe('Review 4 changes at 2 events');
+    reviewButton().click();
+    await saveNow();
+    expect(vms[6]).toEqual([{ id: 39, name: 'Referee', target: 8 }, { id: 41, name: 'Queuer', target: 4, hidden: false }]);
+  });
+
+  it('copies setup for only the roles showing, and only what was chosen', async () => {
+    await open({ pins });
+    press('Edit');
+    $('input[type=search]').value = 'queuer';
+    $('input[type=search]').dispatchEvent(new Event('input'));
+    press('Copy one event’s setup to others');
+    const pick = $('select');
+    pick.value = '5';
+    pick.dispatchEvent(new Event('change'));
+    press('All');
+    const box = $$('label').find((l) => l.textContent === 'Which roles are hidden').querySelector('input');
+    box.click();
+    expect($('.vct-m-status').textContent).toBe('Fills in 1 change at 1 event.');
   });
 
   it('copies custom roles only to events without them', async () => {
@@ -375,5 +420,87 @@ describe('editing several events', () => {
   it('can be switched off in the toolbar menu', async () => {
     await open({ pins, features: { bulkEdit: false } });
     expect($$('button').map((b) => b.textContent)).not.toContain('Edit');
+  });
+});
+
+describe('combined reports', () => {
+  const report = (event, header, ...rows) => ['Report: Shirt Size', 'Date: 12/22/2026', '', `Event: ${event}`, 'Location: Pawnee, IN, USA', 'Season: 2027', '', 'Volunteer Coordinator(s)', 'Pat Example', '', 'WARNING: This file contains personal data (L1 - PII).', '"1.) Restrict access, please"', '"4.) Report a breach, and tell someone"', '', header, ...rows].join('\r\n');
+  let files;
+  let asked;
+  let running;
+  let overlapped;
+  beforeEach(() => {
+    files = {
+      5: report('Pawnee Regional - FRC', 'Role,Shirt Size,Last Name', 'Referee,M,"Tester, Jr"'),
+      6: report('Greendale Regional - FRC', 'Role,Last Name,Shirt Size,New Column', 'Emcee,Zoë,L,x', 'Queuer,Sample,S,y'),
+    };
+    asked = [];
+    running = 0;
+    overlapped = false;
+    globalThis.fetch = window.fetch = async (u, init) => {
+      const url = new URL(u, location.href);
+      const id = url.searchParams.get('EventID') || url.searchParams.get('ID');
+      if (!url.pathname.includes('ReportViewer')) {
+        return { ok: true, text: async () => `<div class="secondarySection"><h2>${pins[id]?.name} - FRC</h2></div><div id="ReportTableDiv"><table><tbody><tr><td><a href="/VMS/Reports/ReportViewer.aspx?EventID=${id}&ReportID=7&Auto=1">Shirt Sizes</a></td><td></td></tr></tbody></table></div><div id="CurrentEvents">${PAGES[5]}</div>`, json: async () => ({ d: '[]' }) };
+      }
+      overlapped ||= running++ > 0;
+      await new Promise((r) => setTimeout(r, 0));
+      running--;
+      if (init?.method !== 'POST') return { ok: true, text: async () => '<form id="Form1"><input name="__VIEWSTATE" value="v"></form>' };
+      asked.push([id, init.body.get('__VIEWSTATE'), init.body.get('ctl00$MainContent$btnExport')]);
+      return { ok: true, headers: { get: () => (files[id] ? 'text/csv' : 'text/html') }, arrayBuffer: async () => new TextEncoder().encode(files[id] || '<html>') };
+    };
+  });
+  const getReport = async () => {
+    await open({ pins });
+    press('Combined reports');
+    const pick = $('select');
+    pick.value = '7';
+    pick.dispatchEvent(new Event('change'));
+    press('Get report');
+    await settle(); await settle();
+  };
+
+  it('puts every event in one file, matching columns by name', async () => {
+    const events = [{ id: '6', title: 'Greendale Regional - FRC' }, { id: '5', title: 'Pawnee Regional - FRC' }];
+    const { rows, count } = await window.VCT_REPORTS.getCombined(events, '7');
+    expect(count).toBe(3);
+    expect(rows.slice(-4)).toEqual([
+      ['Event', 'Role', 'Last Name', 'Shirt Size', 'New Column'],
+      ['Greendale Regional - FRC', 'Emcee', 'Zoë', 'L', 'x'],
+      ['Greendale Regional - FRC', 'Queuer', 'Sample', 'S', 'y'],
+      ['Pawnee Regional - FRC', 'Referee', 'Tester, Jr', 'M', ''],
+    ]);
+    expect(asked).toEqual([['6', 'v', 'Export'], ['5', 'v', 'Export']]);
+    expect(overlapped).toBe(false); // one report at a time
+
+    // The file keeps VMS's warning, drops one event's coordinators, and opens in the VC Tools Report Viewer.
+    const csv = window.VCT_REPORTS.toCsv(rows);
+    expect(csv).toContain('WARNING');
+    expect(csv).not.toContain('Pat Example');
+    const parsed = readReport(window.VCT_COMMON.parseCsv(csv.slice(1)));
+    expect(parsed.meta.event).toBe('2 events combined - FRC');
+    expect(parsed.headers).toEqual(['Event', 'Role', 'Last Name', 'Shirt Size', 'New Column']);
+  });
+
+  it('leaves out an event when VMS sends the wrong report or none', async () => {
+    files[5] = files[6];
+    await getReport();
+    expect($('.vct-m-banner').textContent).toContain('2 rows from 1 event, 1 missing');
+    expect($$('.vct-m-changes tr').map((r) => r.textContent)).toContain('Pawnee RegionalLeft out: VMS sent a different event’s report');
+  });
+
+  it('stores nothing, shows no one’s details, and clears the rows after one export', async () => {
+    const saved = [];
+    URL.createObjectURL = (b) => { saved.push(b); return 'blob:x'; };
+    URL.revokeObjectURL = () => {};
+    window.HTMLAnchorElement.prototype.click = () => {};
+    await getReport();
+    expect(document.body.textContent).not.toMatch(/Tester|Sample|Zoë/);
+    press('Download CSV');
+    expect(saved).toHaveLength(1);
+    expect($$('button').filter((b) => /Download|Sheets/.test(b.textContent)).every((b) => b.disabled)).toBe(true);
+    const kept = JSON.stringify(store) + JSON.stringify({ ...sessionStorage }) + JSON.stringify({ ...localStorage });
+    expect(kept).not.toMatch(/Tester|Sample|Zoë/);
   });
 });

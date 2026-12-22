@@ -7,7 +7,7 @@
 // again after (to see what was really saved).
 
 (function () {
-  const { readEvent, roleKey } = globalThis.VCT_COMMON;
+  const { readEvent, roleKey, customRoles } = globalThis.VCT_COMMON;
 
   /** POST to one of VMS's page services. Resolves to its `d` value, or undefined if the call failed. */
   async function post(path, body) {
@@ -24,17 +24,25 @@
     }
   }
 
-  const isOpen = (role) => !/\(hidden\)$/i.test(role.name);
+  /** Custom roles are saved whole, so start from what VMS has now and change only this. */
+  async function saveCustomOpen(ev, role, value) {
+    const now = (await customRoles(ev.id))?.find((c) => String(c.ID) === role.id);
+    if (!now) return false;
+    const { ID, Name, Description, TargetNumberPeople } = now;
+    // IsHidden is true when volunteers can apply: see customRoles in vms-common.js.
+    return await post('/VMS/Services/CustomRoleService.asmx/UpdateCustomRole', { ID, Name, Description, TargetNumberPeople, eventID: Number(ev.id), IsHidden: value }) !== undefined;
+  }
+
   const FIELDS = {
     // The role page's "Role Target" box.
     target: {
       read: (role) => role.target,
       save: async (ev, role, value) => (await post('/VMS/Services/VolunteerService.asmx/UpdateTarget', { eventID: Number(ev.id), roleID: Number(role.id), isCustom: role.custom, target: String(value) }))?.Status === 0,
     },
-    // The role page's "Allow volunteers to apply for this role" switch. Custom roles don't have one there.
+    // The role page's "Allow volunteers to apply for this role" switch, or for custom roles, Manage Custom Roles.
     open: {
-      read: isOpen,
-      save: async (ev, role, value) => await post('/VMS/Roles/RoleDetails.aspx/SetVIMSVisibility', { Value: value, EventID: Number(ev.id), RoleID: Number(role.id) }) === true,
+      read: (role) => role.open,
+      save: async (ev, role, value) => (role.custom ? saveCustomOpen(ev, role, value) : await post('/VMS/Roles/RoleDetails.aspx/SetVIMSVisibility', { Value: value, EventID: Number(ev.id), RoleID: Number(role.id) }) === true),
     },
   };
 
@@ -127,5 +135,5 @@
     return results;
   }
 
-  globalThis.VCT_BULK = { isOpen, saveChanges, copyRoles };
+  globalThis.VCT_BULK = { saveChanges, copyRoles };
 })();

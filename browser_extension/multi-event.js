@@ -7,9 +7,10 @@
 
 (function () {
   const S = globalThis.VCT_SETTINGS;
-  const { el, button, eventUrl, roleUrl, roleKey, plainRoleName, inTurn, readEvent, allEvents } = globalThis.VCT_COMMON;
+  const { el, button, eventUrl, roleUrl, roleKey, plainRoleName, inTurn, copy: copyOut, readEvent, allEvents } = globalThis.VCT_COMMON;
   const X = globalThis.VCT_EXPRESS;
   const B = globalThis.VCT_BULK;
+  const R = globalThis.VCT_REPORTS;
   const PINS = 'pins';
 
   let settings;
@@ -24,7 +25,7 @@
   const filters = { favorites: false, needs: false, applicants: false, keyOnly: false, hideHidden: false };
   const FILTER_LABELS = { favorites: '★ Favorites', needs: 'Needs volunteers', applicants: 'Has applicants', keyOnly: 'Key only', hideHidden: 'Hide hidden roles' };
 
-  const isHidden = (role) => !B.isOpen(role);
+  const isHidden = (role) => role.open === false;
   const isShort = (role) => role.target !== null && role.assigned !== null && role.assigned < role.target;
   const isMet = (role) => role.target !== null && role.assigned > 0 && role.assigned >= role.target;
   const sum = (roles, key) => roles.reduce((n, r) => n + (r[key] || 0), 0);
@@ -135,7 +136,8 @@
         button('Refresh', { className: 'vct-chip', onclick: () => load({ fresh: true }) }),
         button('Express links', { className: 'vct-chip vct-m-links', disabled: true, onclick: showLinks }),
         settings.features.bulkEdit ? button('Edit', { className: 'vct-chip vct-m-links', disabled: true, title: 'Change targets, and open or hide roles, across these events', onclick: startEditing }) : '',
-        settings.features.bulkEdit ? button('Copy custom roles', { className: 'vct-chip vct-m-links', disabled: true, title: 'Copy custom roles from one event to others', onclick: () => showCopy() }) : ''),
+        settings.features.bulkEdit ? button('Copy custom roles', { className: 'vct-chip vct-m-links', disabled: true, title: 'Copy custom roles from one event to others', onclick: () => showCopy() }) : '',
+        settings.features.combinedReports ? button('Combined reports', { className: 'vct-chip vct-m-links', disabled: true, title: 'The same report from several events, in one file', onclick: () => showReports() }) : ''),
       el('div', { className: 'vct-toolbar vct-m-bar' }, search, ...chips, status),
       el('div', { className: 'vct-m-body' }, el('div', { className: 'vct-m-scroll', tabIndex: 0 })),
       legend());
@@ -195,6 +197,8 @@
       if (mine !== turn) return;
       const read = await readEvent(ev.id, { fresh });
       ev.roles = read?.roles ?? null;
+      ev.title = read?.title || ev.name;
+      ev.reports = read?.reports ?? [];
       ev.at = read?.at ?? Date.now();
       done++;
       if (mine === turn) progress();
@@ -308,7 +312,8 @@
         : el('th', { textContent: 'Still needed', scope: 'col', className: 'vct-m-need', title: 'Volunteers needed to reach every target, added up across these events' }));
     for (const ev of events) {
       head.append(el('th', { scope: 'col' }, el('a', { href: eventUrl(ev.id), target: '_blank', rel: 'noopener', textContent: ev.name, title: ev.name }),
-        el('span', { className: 'vct-m-sub', textContent: ev.roles === null ? 'Couldn’t load' : ev.start })));
+        el('span', { className: 'vct-m-sub', textContent: ev.roles === null ? 'Couldn’t load' : ev.start }),
+        editing && ev.roles && events.length > 1 ? button('Copy to others…', { className: 'vct-m-copy', title: `Give other events the same targets and hidden roles as ${ev.name}`, onclick: () => showCopySetup(ev.id) }) : ''));
     }
     const body = el('tbody');
     let group = '';
@@ -341,7 +346,7 @@
   /** Note a change to make later. Going back to the current value drops it. */
   function stage(ev, role, field, to) {
     const key = roleKey(role);
-    const from = field === 'target' ? role.target : B.isOpen(role);
+    const from = field === 'target' ? role.target : role.open;
     const id = `${cellKey(ev, key)}|${field}`;
     if (to === from) staged.delete(id);
     else staged.set(id, { ev, key, name: plainRoleName(role.name), field, from, to });
@@ -378,14 +383,15 @@
     const banner = el('div', { className: `vct-m-banner${several ? ' vct-m-several' : ''}` },
       el('strong', { textContent: several ? `Editing ${events.length} events` : `Editing ${events[0].name}` }),
       el('span', { textContent: 'Nothing changes in VMS until you review and confirm.' }),
-      button('Review changes', { className: 'vct-chip vct-m-primary vct-m-review', disabled: true, onclick: () => showReview([...staged.values()]) }), stop);
+      button('Review changes', { className: 'vct-chip vct-m-primary vct-m-review', disabled: true, onclick: () => showReview([...staged.values()]) }),
+      several ? button('Copy one event’s setup to others', { className: 'vct-chip', onclick: () => showCopySetup() }) : '', stop);
     dialog.querySelector('.vct-m-head').replaceWith(header());
     dialog.querySelector('.vct-m-head').after(banner);
     dialog.querySelector('.vct-m-key').replaceWith(el('div', { className: 'vct-m-key' },
       el('span', { textContent: 'Assigned / target' }),
       el('span', {}, eye(true), ' Volunteers can apply'),
       el('span', {}, eye(false), ' Hidden from applicants'),
-      el('span', { textContent: 'Custom roles: target only. Change whether volunteers can apply in VMS under Manage Custom Roles' })));
+      el('span', { textContent: 'Click an eye to switch it' })));
     status.textContent = '';
     renderTable();
     showStaged();
@@ -415,7 +421,7 @@
     box.disabled = role.target === null;
     const was = el('span', { className: 'vct-m-sub' });
     const toggle = button('', { className: 'vct-m-toggle' });
-    const wrap = el('div', {}, el('span', { textContent: `${role.assigned ?? '?'} /` }), box, role.custom ? '' : toggle, was);
+    const wrap = el('div', {}, el('span', { textContent: `${role.assigned ?? '?'} /` }), box, role.open === null ? '' : toggle, was);
     td.append(wrap);
     box.addEventListener('input', () => {
       const n = asTarget(box.value);
@@ -424,10 +430,10 @@
     });
     // An empty or invalid box isn't a change, so show the real target again when leaving it.
     box.addEventListener('blur', () => { if (asTarget(box.value) === null) draw(); });
-    toggle.addEventListener('click', () => stage(ev, role, 'open', !stagedValue(ev, key, 'open', B.isOpen(role))));
+    toggle.addEventListener('click', () => stage(ev, role, 'open', !stagedValue(ev, key, 'open', role.open)));
     const draw = () => {
       const target = stagedValue(ev, key, 'target', role.target);
-      const open = stagedValue(ev, key, 'open', B.isOpen(role));
+      const open = stagedValue(ev, key, 'open', role.open);
       if (document.activeElement !== box || asTarget(box.value) !== null) {
         if (asTarget(box.value) !== target) box.value = target ?? '';
         box.classList.remove('vct-m-bad');
@@ -438,7 +444,7 @@
       toggle.title = open ? 'Volunteers can apply. Click to hide this role' : 'Hidden. Click to let volunteers apply';
       const notes = [];
       if (target !== role.target) notes.push(`was ${role.target}`);
-      if (open !== B.isOpen(role)) notes.push(open ? 'was hidden' : 'was open');
+      if (open !== role.open) notes.push(open ? 'was hidden' : 'was open');
       was.textContent = notes.join(', ');
       td.classList.toggle('vct-m-staged', notes.length > 0);
     };
@@ -452,7 +458,7 @@
     const td = el('td', { className: 'vct-m-need vct-m-edit' });
     const at = events.filter((ev) => row.cells[ev.id]);
     const everywhere = `${row.name} at ${plural(at.length, 'event')}`;
-    const setAll = (field, value) => { for (const ev of at) stage(ev, row.cells[ev.id], field, value); };
+    const setOpen = (open) => { for (const ev of at) if (row.cells[ev.id].open !== null) stage(ev, row.cells[ev.id], 'open', open); };
     const box = targetBox(`Target: ${everywhere}`, '');
     box.placeholder = 'All';
     box.title = `Set the target for ${everywhere}`;
@@ -462,8 +468,8 @@
       if (n !== null) for (const ev of at) if (row.cells[ev.id].target !== null) stage(ev, row.cells[ev.id], 'target', n);
     });
     const wrap = el('div', {}, box);
-    if (!row.custom) for (const open of [true, false]) {
-      const b = button('', { className: 'vct-m-toggle', title: `${open ? 'Let volunteers apply to' : 'Hide'} ${everywhere}`, onclick: () => setAll('open', open) });
+    for (const open of [true, false]) {
+      const b = button('', { className: 'vct-m-toggle', title: `${open ? 'Let volunteers apply to' : 'Hide'} ${everywhere}`, onclick: () => setOpen(open) });
       b.setAttribute('aria-label', b.title);
       b.append(eye(open));
       b.firstChild.removeAttribute('title');
@@ -471,6 +477,64 @@
     }
     td.append(wrap);
     return td;
+  }
+
+  // ---------------------------------------------------------------- copy one event's setup
+  /**
+   * Give other events the same targets and open or hidden roles as one event. Uses that event's
+   * edits, saved or not, and only fills in the table: the review and save steps are the usual ones.
+   */
+  function showCopySetup(fromId = '') {
+    const back = () => { showGrid(); startEditing(); };
+    dialog.oncancel = (e) => { e.preventDefault(); back(); };
+    const loaded = events.filter((ev) => ev.roles);
+    const from = loaded.find((ev) => ev.id === fromId) || loaded[0];
+    const rows = buildRows(events).filter((row) => row.cells[from.id]);
+    const showing = filterRows(rows, { active: filters, text: query, favorites: settings.favoriteRoles });
+
+    const pick = el('select', { className: 'vct-input' }, ...loaded.map((ev) => el('option', { value: ev.id, textContent: `From ${ev.name}` })));
+    pick.value = from.id;
+    pick.setAttribute('aria-label', 'Copy from');
+    pick.addEventListener('change', () => showCopySetup(pick.value));
+    const status = el('span', { className: 'vct-count vct-m-status' });
+    status.setAttribute('role', 'status');
+    const fill = button('Fill in the table', { className: 'vct-chip vct-m-primary' });
+    const option = (text, checked) => {
+      const box = el('input', { type: 'checkbox', checked });
+      box.addEventListener('change', () => update());
+      return { box, node: el('label', {}, box, el('span', { textContent: text })) };
+    };
+    const targets = option('Targets', true);
+    const open = option('Which roles are hidden', true);
+    const onlyShowing = option(`Only the ${plural(showing.length, 'role')} the table is showing now`, showing.length < rows.length);
+    const pickEvents = picker('Copy to', loaded.filter((ev) => ev !== from).map((ev) => ({ value: ev, name: ev.name, note: ev.start, on: false })), () => update());
+
+    /** What filling in would change: [{ ev, role, field, to }]. */
+    const plan = () => pickEvents.chosen().flatMap((ev) => (onlyShowing.box.checked ? showing : rows).flatMap((row) => {
+      const role = row.cells[ev.id];
+      const model = row.cells[from.id];
+      if (!role) return [];
+      return [targets.box.checked && 'target', open.box.checked && 'open'].filter(Boolean)
+        .map((field) => ({ ev, role, field, to: stagedValue(from, row.key, field, model[field]) }))
+        .filter((c) => c.to !== null && role[c.field] !== null && stagedValue(ev, row.key, c.field, role[c.field]) !== c.to);
+    }));
+    const update = () => {
+      const changes = plan();
+      const absent = new Set((onlyShowing.box.checked ? showing : rows).filter((row) => pickEvents.chosen().some((ev) => !row.cells[ev.id])).map((r) => r.key)).size;
+      fill.disabled = !changes.length;
+      status.textContent = (!pickEvents.chosen().length ? 'Select the events to change.' : changes.length ? `Fills in ${scope(changes)}.` : 'Those events already match.')
+        + (absent ? ` ${plural(absent, 'role')} not at every selected event will be left out there.` : '');
+    };
+    fill.addEventListener('click', () => {
+      for (const c of plan()) stage(c.ev, c.role, c.field, c.to);
+      back();
+    });
+    dialog.replaceChildren(header(el('strong', { textContent: 'Copy one event’s setup' }), pick, fill, button('Back to editing', { className: 'vct-chip', onclick: back })),
+      el('div', { className: 'vct-m-banner vct-m-several' }, status, el('span', { textContent: 'Nothing is saved yet: you can adjust the table, then review.' })),
+      el('div', { className: 'vct-m-body' }, el('div', { className: 'vct-m-scroll vct-m-events vct-m-pick' },
+        pickEvents.node,
+        el('fieldset', {}, el('legend', { textContent: 'What to copy' }), targets.node, open.node, showing.length < rows.length ? onlyShowing.node : ''))));
+    update();
   }
 
   // ---------------------------------------------------------------- review and save
@@ -584,6 +648,84 @@
     update();
   }
 
+  // ---------------------------------------------------------------- combined reports
+  /**
+   * One report from several events in one file. The rows hold volunteers' personal data, so they stay in this
+   * function's memory: never stored, never shown, and dropped on export or on leaving the screen.
+   */
+  function showReports() {
+    turn++;
+    dialog.oncancel = (e) => { e.preventDefault(); showTable(); };
+    const reports = [...new Map(events.flatMap((ev) => ev.reports || []).map((r) => [r.id, r])).values()].sort((a, b) => a.name.localeCompare(b.name));
+    const pick = el('select', { className: 'vct-input' }, el('option', { value: '', textContent: 'Choose a report' }), ...reports.map((r) => el('option', { value: r.id, textContent: r.name })));
+    pick.setAttribute('aria-label', 'Report');
+    const get = button('Get report', { className: 'vct-chip vct-m-primary' });
+    const status = el('span', { className: 'vct-count vct-m-status' });
+    status.setAttribute('role', 'status');
+    const update = () => {
+      const n = pickEvents.chosen().length;
+      get.disabled = !n || !pick.value;
+      status.textContent = plural(n, 'event');
+    };
+    const pickEvents = picker('Events', events.filter((ev) => ev.roles).map((ev) => ({ value: ev, name: ev.name, note: ev.start, on: true })), () => update());
+    pick.addEventListener('change', update);
+    get.addEventListener('click', async () => {
+      const mine = ++turn;
+      const evs = pickEvents.chosen();
+      const report = reports.find((r) => r.id === pick.value);
+      get.disabled = true;
+      const say = busy();
+      say(`Getting 0 of ${plural(evs.length, 'event')}…`);
+      const result = await R.getCombined(evs, report.id, {
+        onProgress: (done) => mine === turn && say(`Getting ${done} of ${plural(evs.length, 'event')}…`),
+        stopped: () => mine !== turn,
+      });
+      if (mine === turn) showReportReady(report, result);
+    });
+    dialog.replaceChildren(header(el('strong', { textContent: 'Combined reports' }), pick, get, button('Back to table', { className: 'vct-chip', onclick: showTable }), status),
+      el('div', { className: 'vct-m-body' }, el('div', { className: 'vct-m-scroll vct-m-events' }, pickEvents.node)));
+    update();
+  }
+
+  function showReportReady(report, result) {
+    let { rows } = result;
+    const status = el('strong');
+    status.setAttribute('role', 'status');
+    const note = el('span', { textContent: 'Contains personal data. It’s only in this window’s memory, and is cleared once you export it or leave this screen.' });
+    const failed = result.events.filter((r) => r.error).length;
+    status.textContent = `${report.name}: ${plural(result.count, 'row')} from ${plural(result.events.length - failed, 'event')}${failed ? `, ${failed} missing` : ''}`;
+    const leave = (next) => { rows = null; next(); };
+    dialog.oncancel = (e) => { e.preventDefault(); leave(showReports); };
+    const exported = (message) => {
+      rows = null;
+      for (const b of [download, sheets]) b.disabled = true;
+      note.textContent = message;
+    };
+    const download = button('Download CSV', { className: 'vct-chip vct-m-primary', disabled: !result.count, onclick: () => {
+      const url = URL.createObjectURL(new Blob([R.toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+      const a = el('a', { href: url, download: `${report.name.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}_${plural(result.events.length - failed, 'event').replace(' ', '_')}.csv` });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      exported('Downloaded, and cleared from this window. Delete the file when you’re done with it.');
+    } });
+    const sheets = button('📊 Open in Google Sheets', { className: 'vct-chip', disabled: !result.count, onclick: async () => {
+      if (await openInSheets(R.toCopy(rows))) exported('Copied, and cleared from this window. In the new sheet, click cell A1 and paste.');
+      else note.textContent = 'Couldn’t copy. Click in this window and try again.';
+    } });
+    dialog.replaceChildren(header(el('strong', { textContent: 'Combined reports' }), button('Choose another', { className: 'vct-chip', onclick: () => leave(showReports) }), button('Back to table', { className: 'vct-chip', onclick: () => leave(showTable) })),
+      el('div', { className: `vct-m-banner${failed ? ' vct-m-several' : ''}` }, status, download, sheets, note),
+      el('div', { className: 'vct-m-body' }, el('div', { className: 'vct-m-scroll vct-m-events' }, el('table', { className: 'vct-m-changes' }, el('tbody', {},
+        ...result.events.map((r) => el('tr', {}, el('td', { textContent: r.ev.name }), el('td', { className: r.error ? 'vct-m-failed' : '', textContent: r.error || plural(r.count, 'row') }))))))));
+  }
+
+  /** Copy, then a new sheet. google-sheets-content.js shows where to paste, the same as for VMS's own reports. */
+  async function openInSheets(content) {
+    if (!await copyOut(content)) return false;
+    await chrome.storage.local.set({ showGoogleSheetsGuidance: true });
+    window.open('https://docs.google.com/spreadsheets/u/0/create', '_blank');
+    return true;
+  }
+
   // ---------------------------------------------------------------- express links
   /** A titled list of checkboxes with All and None: items are { value, name, note, on }. */
   function picker(title, items, onChange) {
@@ -642,18 +784,8 @@
     const missing = offered - links.size;
     status.textContent = plural(links.size, 'link') + (missing ? ` · ${missing} couldn’t load, go back and try again` : '');
     const copy = async (content, done) => {
-      status.textContent = await X.copy(content) ? done : 'Couldn’t copy. Click in this window and try again.';
+      status.textContent = await copyOut(content) ? done : 'Couldn’t copy. Click in this window and try again.';
     };
-    /** Copy, then a new sheet. google-sheets-content.js shows where to paste, the same as for reports. */
-    async function openInSheets() {
-      if (!await X.copy(X.asTable(evs, rows, links))) {
-        status.textContent = 'Couldn’t copy. Click in this window and try again.';
-        return;
-      }
-      await chrome.storage.local.set({ showGoogleSheetsGuidance: true });
-      window.open('https://docs.google.com/spreadsheets/u/0/create', '_blank');
-      status.textContent = 'Copied. In the new sheet, click cell A1 and paste.';
-    }
     const cell = (ev, row) => {
       const url = links.get(X.linkKey(ev, row));
       if (!url) return el('td', { className: 'vct-m-none', textContent: '–', title: row.cells[ev.id]?.express ? 'Couldn’t load this link' : 'VMS has no express link for this role here' });
@@ -671,7 +803,9 @@
     dialog.replaceChildren(
       header(el('strong', { textContent: 'Express links' }),
         button('Copy as table', { className: 'vct-chip vct-m-primary', title: 'Roles by events, to paste into a spreadsheet', onclick: () => copy(X.asTable(evs, rows, links), 'Copied. Paste into a spreadsheet.') }),
-        button('📊 Open in Google Sheets', { className: 'vct-chip', title: 'Copies the table and opens a new sheet to paste it into', onclick: openInSheets }),
+        button('📊 Open in Google Sheets', { className: 'vct-chip', title: 'Copies the table and opens a new sheet to paste it into', onclick: async () => {
+          status.textContent = await openInSheets(X.asTable(evs, rows, links)) ? 'Copied. In the new sheet, click cell A1 and paste.' : 'Couldn’t copy. Click in this window and try again.';
+        } }),
         button('Copy as list', { className: 'vct-chip vct-m-primary', title: 'Links grouped by event, to paste into an email or document', onclick: () => copy(X.asList(evs, rows, links), 'Copied. Paste into an email or document.') }),
         button('Change selection', { className: 'vct-chip', onclick: showLinks }),
         button('Back to table', { className: 'vct-chip', onclick: showTable }), status),

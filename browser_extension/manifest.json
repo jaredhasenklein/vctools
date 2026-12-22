@@ -23,6 +23,7 @@
         "vms-common.js",
         "express-links.js",
         "bulk-edit.js",
+        "combined-report.js",
         "multi-event.js",
         "vms-enhance.js"
       ],

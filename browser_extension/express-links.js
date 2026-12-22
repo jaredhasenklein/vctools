@@ -9,7 +9,7 @@
 // Read-only, and links are kept only while the multi-event view is open.
 
 (function () {
-  const { el, fetchText, inTurn } = globalThis.VCT_COMMON;
+  const { el, fetchText, inTurn, rowsToCopy } = globalThis.VCT_COMMON;
 
   const linkKey = (ev, row) => `${ev.id}|${row.key}`;
 
@@ -73,9 +73,7 @@
 
   /** Roles down, events across: { text, html } for a spreadsheet. */
   function asTable(events, rows, links) {
-    const cells = [['Role', ...events.map((ev) => ev.name)], ...rows.map((row) => [row.name, ...events.map((ev) => links.get(linkKey(ev, row)) || '')])];
-    const table = el('table', {}, ...cells.map((r) => el('tr', {}, ...r.map((c) => el('td', { textContent: c })))));
-    return { text: cells.map((r) => r.map((c) => c.replace(/\s+/g, ' ')).join('\t')).join('\n'), html: table.outerHTML };
+    return rowsToCopy([['Role', ...events.map((ev) => ev.name)], ...rows.map((row) => [row.name, ...events.map((ev) => links.get(linkKey(ev, row)) || '')])]);
   }
 
   /** Links under each event: { text, html } for an email or document. */
@@ -90,20 +88,5 @@
     return { text: groups.map((g) => [g.title, ...g.items.map((it) => `${it.name}: ${it.url}`)].join('\n')).join('\n\n'), html: box.innerHTML };
   }
 
-  /** Copy { text, html? }. Resolves to whether it worked. */
-  async function copy({ text, html }) {
-    try {
-      if (html && navigator.clipboard.write && window.ClipboardItem) {
-        await navigator.clipboard.write([new ClipboardItem({
-          'text/plain': new Blob([text], { type: 'text/plain' }),
-          'text/html': new Blob([html], { type: 'text/html' }),
-        })]);
-      } else await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  globalThis.VCT_EXPRESS = { linkKey, getLinks, asTable, asList, copy };
+  globalThis.VCT_EXPRESS = { linkKey, getLinks, asTable, asList };
 })();

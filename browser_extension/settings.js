@@ -37,6 +37,7 @@
 
     { key: 'multiEventView', group: 'Multi-event view', label: 'Multi-event view', hint: 'Compare role targets, assignments, and applicants across several events' },
     { key: 'bulkEdit', group: 'Multi-event view', label: 'Edit several events at once', hint: 'Change targets, open or hide roles, and copy custom roles. You review every change first' },
+    { key: 'combinedReports', group: 'Multi-event view', label: 'Combined reports', hint: 'One file with the same report from several events. Kept in memory only, and cleared once you export it' },
 
     { key: 'reportToolbar', group: 'Reports', label: 'Matching toolbar buttons' },
     { key: 'reportSort', group: 'Reports', label: 'Sort, filter, and row count', hint: 'Rearranges what is on screen; stores nothing' },
