@@ -36,6 +36,7 @@
     { key: 'personLegend', group: 'Person page', label: 'Readable legend', hint: 'Also greys out the broken Team Associations tab' },
 
     { key: 'multiEventView', group: 'Multi-event view', label: 'Multi-event view', hint: 'Compare role targets, assignments, and applicants across several events' },
+    { key: 'bulkEdit', group: 'Multi-event view', label: 'Edit several events at once', hint: 'Change targets, open or hide roles, and copy custom roles. You review every change first' },
 
     { key: 'reportToolbar', group: 'Reports', label: 'Matching toolbar buttons' },
     { key: 'reportSort', group: 'Reports', label: 'Sort, filter, and row count', hint: 'Rearranges what is on screen; stores nothing' },

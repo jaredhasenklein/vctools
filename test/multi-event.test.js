@@ -53,7 +53,7 @@ beforeEach(() => {
   // jsdom has no modal dialogs.
   window.HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
   window.HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); this.dispatchEvent(new Event('close')); };
-  ['settings.js', 'vms-common.js', 'express-links.js', 'multi-event.js'].forEach(load);
+  ['settings.js', 'vms-common.js', 'express-links.js', 'bulk-edit.js', 'multi-event.js'].forEach(load);
 });
 const open = async (saved) => { Object.assign(store, saved); window.VCT_MULTI_EVENT.open(); await settle(); };
 const names = () => $$('tbody tr:not(.vct-m-group) .vct-m-role > span:not(.vct-m-tag)').map((s) => s.textContent);
@@ -225,5 +225,155 @@ describe('express links', () => {
     await settle();
     expect(copied[1]).toBe(`Greendale Regional (3/8/2027)\nReferee: ${linkFor(6, 39)}\n\nPawnee Regional (3/15/2027)\nReferee: ${linkFor(5, 39)}\nQueuer: ${linkFor(5, 41)}`);
     expect(new Set(requests)).toEqual(new Set(['GET']));
+  });
+});
+
+describe('editing several events', () => {
+  // A small stand-in for VMS that keeps what is saved, so changes can be read back.
+  let vms;
+  let calls;
+  let respond;
+  beforeEach(() => {
+    vms = {
+      5: [{ id: 39, name: 'Referee', target: 5 }, { id: 41, name: 'Queuer', target: 4 }, { id: 9001, name: 'Snack Captain', target: 1, custom: true }],
+      6: [{ id: 39, name: 'Referee', target: 3 }, { id: 41, name: 'Queuer', target: 0, hidden: true }],
+    };
+    calls = [];
+    respond = () => null;
+    const find = (ev, id) => vms[ev].find((r) => r.id === Number(id));
+    globalThis.fetch = window.fetch = async (u, init) => {
+      const url = new URL(u, location.href);
+      if (init?.method !== 'POST') {
+        const roles = vms[url.searchParams.get('ID')];
+        return { ok: true, text: async () => (roles ? `<div id="CurrentEvents">${table(1, roles.map((r) => role(r.id, r.name + (r.hidden ? ' (Hidden)' : ''), r.target, 0, 0, 0, r.custom ? '&Custom=1' : '')).join(''))}</div>` : 'Oops') };
+      }
+      const call = url.pathname.split('/').pop();
+      const body = JSON.parse(init.body);
+      calls.push([call, body]);
+      const other = respond(call, body);
+      if (other) return { ok: true, json: async () => ({ d: other }) };
+      if (call === 'UpdateTarget') find(body.eventID, body.roleID).target = Number(body.target);
+      if (call === 'SetVIMSVisibility') find(body.EventID, body.RoleID).hidden = !body.Value;
+      if (call === 'CloneRoles') for (const ev of body.Events) for (const id of body.Roles) vms[ev].push({ ...Object.values(vms).flat().find((r) => r.id === Number(id)), id: 9500 });
+      return { ok: true, json: async () => ({ d: call === 'UpdateTarget' ? { Status: 0 } : call === 'CloneRoles' ? { Success: true, Message: '' } : true }) };
+    };
+  });
+  const type = (label, value) => {
+    const box = $(`input[aria-label="Target: ${label}"]`);
+    box.value = value;
+    box.dispatchEvent(new Event('input'));
+  };
+  const reviewButton = () => $('.vct-m-review');
+  const outcome = () => $$('.vct-m-changes tr').map((r) => [...r.cells].map((c) => c.textContent).join(' | '));
+  const saveNow = async () => { $('.vct-m-save').click(); await settle(); };
+
+  it('saves nothing until the review is confirmed, then reads each change back', async () => {
+    await open({ pins });
+    press('Edit');
+    expect($('.vct-m-banner').textContent).toContain('Editing 2 events');
+    expect($('.vct-m-banner').classList.contains('vct-m-several')).toBe(true);
+    type('Referee at 2 events', '6');
+    $('button[aria-label="Volunteers can apply: Queuer at Pawnee Regional"]').click();
+    expect(reviewButton().textContent).toBe('Review 3 changes at 2 events');
+    reviewButton().click();
+    expect($$('h3').map((h) => h.firstChild.textContent)).toEqual(['Greendale Regional', 'Pawnee Regional']);
+    expect(outcome()).toEqual(['Referee | Target 3 → 6', 'Referee | Target 5 → 6', 'Queuer | Volunteers can apply → Hidden']);
+    expect(calls).toEqual([]);
+    expect($('.vct-m-save').textContent).toBe('Save 3 changes at 2 events');
+    await saveNow();
+    expect(calls).toEqual(expect.arrayContaining([
+      ['UpdateTarget', { eventID: 6, roleID: 39, isCustom: false, target: '6' }],
+      ['SetVIMSVisibility', { Value: false, EventID: 5, RoleID: 41 }],
+    ]));
+    expect($('.vct-m-banner').textContent).toContain('3 saved');
+
+    // Undo goes through the same review.
+    press('Undo 3 changes…');
+    await saveNow();
+    expect(vms[5][0].target).toBe(5);
+    expect(vms[6][0].target).toBe(3);
+    expect(vms[5][1].hidden).toBe(false);
+  });
+
+  it('drops a change that goes back to the current value, and keeps edits while filtering', async () => {
+    await open({ pins });
+    press('Edit');
+    type('Referee at Pawnee Regional', '9');
+    press('Hide hidden roles');
+    expect($('input[aria-label="Target: Referee at Pawnee Regional"]').value).toBe('9');
+    type('Referee at Pawnee Regional', '5');
+    expect(reviewButton().disabled).toBe(true);
+    type('Referee at Pawnee Regional', 'x');
+    expect(reviewButton().disabled).toBe(true);
+  });
+
+  it('asks before discarding changes', async () => {
+    await open({ pins });
+    press('Edit');
+    type('Referee at Pawnee Regional', '9');
+    press('Close');
+    expect($('.vct-m-close').textContent).toBe('Discard 1 change and close?');
+    press('Cancel');
+    press('Discard 1 change?');
+    await settle();
+    expect($('.vct-m-banner')).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
+  it('leaves alone anything changed in VMS since it was loaded', async () => {
+    await open({ pins });
+    press('Edit');
+    type('Referee at 2 events', '7');
+    vms[6][0].target = 10;
+    reviewButton().click();
+    await saveNow();
+    expect(vms[6][0].target).toBe(10);
+    expect(vms[5][0].target).toBe(7);
+    expect($('.vct-m-banner').textContent).toContain('1 saved, 1 skipped');
+    expect(outcome()[0]).toContain('Skipped: Changed in VMS since you loaded it');
+  });
+
+  it('does not believe a success answer when nothing changed, and stops there', async () => {
+    respond = (call) => (call === 'UpdateTarget' ? { Status: 0 } : null);
+    await open({ pins });
+    press('Edit');
+    type('Referee at 2 events', '7');
+    reviewButton().click();
+    await saveNow();
+    expect(outcome()).toEqual([
+      'Referee | Target 3 → 7 | ✗ Not saved: VMS didn’t save it',
+      'Referee | Target 5 → 7 | ✗ Not saved: Not tried, because an earlier change failed',
+    ]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('edits only the target of a custom role', async () => {
+    await open({ pins });
+    press('Edit');
+    expect($('button[aria-label^="Volunteers can apply: Snack Captain"]')).toBeNull();
+    type('Snack Captain at Pawnee Regional', '2');
+    reviewButton().click();
+    await saveNow();
+    expect(calls).toEqual([['UpdateTarget', { eventID: 5, roleID: 9001, isCustom: true, target: '2' }]]);
+  });
+
+  it('copies custom roles only to events without them', async () => {
+    await open({ pins: { ...pins, 8: { name: 'Eagleton Regional', start: '4/1/2027' } }, ...{} });
+    vms[8] = [{ id: 39, name: 'Referee', target: 1 }, { id: 9003, name: 'Snack Captain', target: 1, custom: true }];
+    press('Refresh');
+    await settle();
+    press('Copy custom roles');
+    $$('fieldset').forEach((f) => [...f.querySelectorAll('button')].find((b) => b.textContent === 'All').click());
+    expect($('.vct-m-status').textContent).toBe('1 role to add');
+    press('Review copies');
+    await saveNow();
+    expect(calls).toEqual([['CloneRoles', { Events: ['6'], Roles: ['9001'] }]]);
+    expect($('.vct-m-banner').textContent).toContain('1 saved');
+    expect($$('button').some((b) => /^Undo/.test(b.textContent))).toBe(false);
+  });
+
+  it('can be switched off in the toolbar menu', async () => {
+    await open({ pins, features: { bulkEdit: false } });
+    expect($$('button').map((b) => b.textContent)).not.toContain('Edit');
   });
 });

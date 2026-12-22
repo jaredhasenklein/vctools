@@ -1,14 +1,15 @@
 // Multi-event view: one table of roles (rows) by events (columns), over any VMS page.
 // Opened with VCT_MULTI_EVENT.open() from the top bar or dashboard (see vms-enhance.js).
 //
-// Read-only: it loads each event's page and shows its counts, and collects express links
-// (see express-links.js). It changes nothing in VMS.
+// Loads each event's page and shows its counts, and collects express links (express-links.js).
+// It changes VMS only from the review screen, after the user confirms (bulk-edit.js).
 // Saved with the user's settings: event groups and favorite roles. Counts are not saved.
 
 (function () {
   const S = globalThis.VCT_SETTINGS;
   const { el, button, eventUrl, roleUrl, roleKey, plainRoleName, inTurn, readEvent, allEvents } = globalThis.VCT_COMMON;
   const X = globalThis.VCT_EXPRESS;
+  const B = globalThis.VCT_BULK;
   const PINS = 'pins';
 
   let settings;
@@ -17,11 +18,13 @@
   let events = []; // [{ id, name, start, roles }]; roles is undefined before the first load, null if it failed
   let loadedAt = null;
   let turn = 0; // ignores pages that arrive after the user moved on
+  let editing = false;
+  const staged = new Map(); // changes not saved yet, by event, role, and field: see stage()
   let query = '';
   const filters = { favorites: false, needs: false, applicants: false, keyOnly: false, hideHidden: false };
   const FILTER_LABELS = { favorites: '★ Favorites', needs: 'Needs volunteers', applicants: 'Has applicants', keyOnly: 'Key only', hideHidden: 'Hide hidden roles' };
 
-  const isHidden = (role) => /\(hidden\)$/i.test(role.name);
+  const isHidden = (role) => !B.isOpen(role);
   const isShort = (role) => role.target !== null && role.assigned !== null && role.assigned < role.target;
   const isMet = (role) => role.target !== null && role.assigned > 0 && role.assigned >= role.target;
   const sum = (roles, key) => roles.reduce((n, r) => n + (r[key] || 0), 0);
@@ -67,7 +70,7 @@
     dialog.setAttribute('aria-label', 'Multi-event view');
     // Outside VMS's form, so nothing typed here can submit it.
     document.body.append(dialog);
-    dialog.addEventListener('close', () => { dialog.remove(); dialog = null; turn++; });
+    dialog.addEventListener('close', () => { dialog.remove(); dialog = null; turn++; editing = false; staged.clear(); });
     dialog.showModal();
     settings = await S.load();
     if (!dialog) return;
@@ -78,14 +81,28 @@
     else showEditor(null);
   }
 
+  /** Close, asking first if there are edits that haven't been saved. */
+  function closeButton() {
+    const b = button('Close', { className: 'vct-chip vct-m-close' });
+    b.addEventListener('click', () => {
+      if (!staged.size || b.dataset.sure) dialog.close();
+      else {
+        b.dataset.sure = '1';
+        b.textContent = `Discard ${plural(staged.size, 'change')} and close?`;
+      }
+    });
+    return b;
+  }
+
   function header(...controls) {
     return el('div', { className: 'vct-m-head' },
       el('h2', { textContent: 'Multi-event view' }), ...controls,
-      button('Close', { className: 'vct-chip vct-m-close', onclick: () => dialog.close() }));
+      closeButton());
   }
 
   // ---------------------------------------------------------------- table
-  function showTable() {
+  /** The grid screen, without loading anything. */
+  function showGrid() {
     dialog.oncancel = null;
     const pick = el('select', { className: 'vct-input' });
     pick.setAttribute('aria-label', 'Events to show');
@@ -116,10 +133,18 @@
         source === PINS ? '' : button('Edit group', { className: 'vct-chip', onclick: () => showEditor(source) }),
         button('New group', { className: 'vct-chip', onclick: () => showEditor(null) }),
         button('Refresh', { className: 'vct-chip', onclick: () => load({ fresh: true }) }),
-        button('Express links', { className: 'vct-chip vct-m-links', disabled: true, onclick: showLinks })),
+        button('Express links', { className: 'vct-chip vct-m-links', disabled: true, onclick: showLinks }),
+        settings.features.bulkEdit ? button('Edit', { className: 'vct-chip vct-m-links', disabled: true, title: 'Change targets, and open or hide roles, across these events', onclick: startEditing }) : '',
+        settings.features.bulkEdit ? button('Copy custom roles', { className: 'vct-chip vct-m-links', disabled: true, title: 'Copy custom roles from one event to others', onclick: () => showCopy() }) : ''),
       el('div', { className: 'vct-toolbar vct-m-bar' }, search, ...chips, status),
       el('div', { className: 'vct-m-body' }, el('div', { className: 'vct-m-scroll', tabIndex: 0 })),
       legend());
+  }
+
+  function showTable() {
+    editing = false;
+    staged.clear();
+    showGrid();
     if (settings.multiEventSource !== source) {
       settings.multiEventSource = source;
       S.save({ multiEventSource: source }).catch(() => {}); // only a convenience
@@ -160,8 +185,8 @@
       loadedAt = null;
     }
     renderTable();
-    const linksButton = dialog.querySelector('.vct-m-links');
-    linksButton.disabled = true;
+    const needData = dialog.querySelectorAll('.vct-m-links'); // buttons that work on loaded events
+    for (const b of needData) b.disabled = true;
     const say = busy();
     let done = 0;
     const progress = () => say(`Loading ${done} of ${plural(next.length, 'event')}…`);
@@ -178,7 +203,7 @@
     events = next;
     loadedAt = new Date(Math.min(Date.now(), ...next.map((ev) => ev.at)));
     say(null);
-    linksButton.disabled = !events.some((ev) => ev.roles);
+    for (const b of needData) b.disabled = !events.some((ev) => ev.roles);
     renderTable();
   }
 
@@ -215,6 +240,7 @@
 
   function roleCell(ev, role) {
     if (!role) return el('td', { className: 'vct-m-none', textContent: '–', title: ev.roles ? 'Not a role at this event' : 'Couldn’t load this event' });
+    if (editing) return editCell(ev, role);
     const a = el('a', { href: roleUrl(ev.id, role), target: '_blank', rel: 'noopener' }, counts([role]));
     if (isMet(role)) a.append(check());
     if (role.applicants) a.append(el('span', { className: 'vct-m-sub', textContent: plural(role.applicants, 'applicant') }));
@@ -226,7 +252,9 @@
   }
 
   /** "7 more" across the events shown, or a check when every target is met. */
-  function neededCell(roles) {
+  function neededCell(row) {
+    const roles = Object.values(row.cells);
+    if (editing) return editRowCell(row);
     const short = roles.filter(isShort);
     const td = el('td', { className: 'vct-m-need' });
     if (short.length) {
@@ -269,12 +297,15 @@
   function renderTable() {
     const scroller = dialog?.querySelector('.vct-m-scroll');
     if (!scroller) return;
+    cellEditors.clear();
     const all = buildRows(events);
     const rows = filterRows(all, { active: filters, text: query, favorites: settings.favoriteRoles });
     dialog.querySelector('.vct-m-status').textContent = statusText(rows.length, all.length);
 
     const head = el('tr', {}, el('th', { textContent: 'Role', scope: 'col' }),
-      el('th', { textContent: 'Still needed', scope: 'col', className: 'vct-m-need', title: 'Volunteers needed to reach every target, added up across these events' }));
+      editing
+        ? el('th', { textContent: events.length > 1 ? `Set at all ${events.length} events` : 'Set', scope: 'col', className: 'vct-m-need' })
+        : el('th', { textContent: 'Still needed', scope: 'col', className: 'vct-m-need', title: 'Volunteers needed to reach every target, added up across these events' }));
     for (const ev of events) {
       head.append(el('th', { scope: 'col' }, el('a', { href: eventUrl(ev.id), target: '_blank', rel: 'noopener', textContent: ev.name, title: ev.name }),
         el('span', { className: 'vct-m-sub', textContent: ev.roles === null ? 'Couldn’t load' : ev.start })));
@@ -288,11 +319,11 @@
       }
       body.append(el('tr', {},
         rowHead(el('div', { className: 'vct-m-role' }, favoriteStar(row), el('span', { textContent: row.name }), row.custom ? el('span', { className: 'vct-m-tag', textContent: 'Custom' }) : '')),
-        neededCell(Object.values(row.cells)), ...events.map((ev) => roleCell(ev, row.cells[ev.id]))));
+        neededCell(row), ...events.map((ev) => roleCell(ev, row.cells[ev.id]))));
     }
     const shown = rows.flatMap((r) => Object.values(r.cells));
     const foot = el('tr', {}, rowHead(rows.length === all.length ? 'All roles' : `${plural(rows.length, 'role')} shown`),
-      el('td', { className: 'vct-m-need', textContent: needed(shown) ? `${needed(shown)} more` : '✓' }),
+      el('td', { className: 'vct-m-need', textContent: editing ? '' : needed(shown) ? `${needed(shown)} more` : '✓' }),
       ...events.map((ev) => el('td', {}, ev.roles ? counts(rows.map((r) => r.cells[ev.id]).filter(Boolean)) : '–')));
 
     const { scrollTop, scrollLeft } = scroller;
@@ -302,7 +333,269 @@
     scroller.scrollLeft = scrollLeft;
   }
 
+  // ---------------------------------------------------------------- editing
+  const cellEditors = new Map(); // event and role -> function that redraws that cell's controls
+  const cellKey = (ev, key) => `${ev.id}|${key}`;
+  const stagedValue = (ev, key, field, now) => staged.get(`${cellKey(ev, key)}|${field}`)?.to ?? now;
+
+  /** Note a change to make later. Going back to the current value drops it. */
+  function stage(ev, role, field, to) {
+    const key = roleKey(role);
+    const from = field === 'target' ? role.target : B.isOpen(role);
+    const id = `${cellKey(ev, key)}|${field}`;
+    if (to === from) staged.delete(id);
+    else staged.set(id, { ev, key, name: plainRoleName(role.name), field, from, to });
+    cellEditors.get(cellKey(ev, key))?.();
+    showStaged();
+  }
+  /** "24 changes at 8 events" */
+  const scope = (changes) => `${plural(changes.length, 'change')} at ${plural(new Set(changes.map((c) => c.ev.id)).size, 'event')}`;
+
+  function showStaged() {
+    const review = dialog.querySelector('.vct-m-review');
+    if (!review) return;
+    review.disabled = !staged.size;
+    review.textContent = staged.size ? `Review ${scope([...staged.values()])}` : 'Review changes';
+    const stop = dialog.querySelector('.vct-m-stop');
+    delete stop.dataset.sure;
+    stop.textContent = 'Cancel';
+  }
+
+  function startEditing() {
+    editing = true;
+    const status = dialog.querySelector('.vct-m-status');
+    const several = events.length > 1;
+    const stop = button('Cancel', { className: 'vct-chip vct-m-stop' });
+    const leave = () => {
+      if (staged.size && !stop.dataset.sure) {
+        stop.dataset.sure = '1';
+        stop.textContent = `Discard ${plural(staged.size, 'change')}?`;
+        stop.focus();
+      } else showTable();
+    };
+    stop.addEventListener('click', leave);
+    dialog.oncancel = (e) => { e.preventDefault(); leave(); };
+    const banner = el('div', { className: `vct-m-banner${several ? ' vct-m-several' : ''}` },
+      el('strong', { textContent: several ? `Editing ${events.length} events` : `Editing ${events[0].name}` }),
+      el('span', { textContent: 'Nothing changes in VMS until you review and confirm.' }),
+      button('Review changes', { className: 'vct-chip vct-m-primary vct-m-review', disabled: true, onclick: () => showReview([...staged.values()]) }), stop);
+    dialog.querySelector('.vct-m-head').replaceWith(header());
+    dialog.querySelector('.vct-m-head').after(banner);
+    dialog.querySelector('.vct-m-key').replaceWith(el('div', { className: 'vct-m-key' },
+      el('span', { textContent: 'Assigned / target' }),
+      el('span', {}, eye(true), ' Volunteers can apply'),
+      el('span', {}, eye(false), ' Hidden from applicants'),
+      el('span', { textContent: 'Custom roles: target only. Change whether volunteers can apply in VMS under Manage Custom Roles' })));
+    status.textContent = '';
+    renderTable();
+    showStaged();
+  }
+
+  function eye(open) {
+    if (!open) return hiddenMark();
+    const mark = hiddenMark();
+    mark.querySelector('path:last-child').remove();
+    mark.setAttribute('aria-label', 'Open');
+    mark.title = 'Volunteers can apply';
+    return mark;
+  }
+
+  const asTarget = (text) => (/^\d{1,3}$/.test(text.trim()) ? Number(text) : null);
+  function targetBox(label, value) {
+    const box = el('input', { type: 'text', inputMode: 'numeric', maxLength: 3, value, className: 'vct-m-target' });
+    box.setAttribute('aria-label', label);
+    return box;
+  }
+
+  function editCell(ev, role) {
+    const key = roleKey(role);
+    const name = `${plainRoleName(role.name)} at ${ev.name}`;
+    const td = el('td', { className: 'vct-m-edit', title: name });
+    const box = targetBox(`Target: ${name}`, '');
+    box.disabled = role.target === null;
+    const was = el('span', { className: 'vct-m-sub' });
+    const toggle = button('', { className: 'vct-m-toggle' });
+    const wrap = el('div', {}, el('span', { textContent: `${role.assigned ?? '?'} /` }), box, role.custom ? '' : toggle, was);
+    td.append(wrap);
+    box.addEventListener('input', () => {
+      const n = asTarget(box.value);
+      box.classList.toggle('vct-m-bad', n === null);
+      stage(ev, role, 'target', n ?? role.target);
+    });
+    // An empty or invalid box isn't a change, so show the real target again when leaving it.
+    box.addEventListener('blur', () => { if (asTarget(box.value) === null) draw(); });
+    toggle.addEventListener('click', () => stage(ev, role, 'open', !stagedValue(ev, key, 'open', B.isOpen(role))));
+    const draw = () => {
+      const target = stagedValue(ev, key, 'target', role.target);
+      const open = stagedValue(ev, key, 'open', B.isOpen(role));
+      if (document.activeElement !== box || asTarget(box.value) !== null) {
+        if (asTarget(box.value) !== target) box.value = target ?? '';
+        box.classList.remove('vct-m-bad');
+      }
+      toggle.replaceChildren(eye(open));
+      toggle.setAttribute('aria-label', `Volunteers can apply: ${name}`);
+      toggle.setAttribute('aria-pressed', String(open));
+      toggle.title = open ? 'Volunteers can apply. Click to hide this role' : 'Hidden. Click to let volunteers apply';
+      const notes = [];
+      if (target !== role.target) notes.push(`was ${role.target}`);
+      if (open !== B.isOpen(role)) notes.push(open ? 'was hidden' : 'was open');
+      was.textContent = notes.join(', ');
+      td.classList.toggle('vct-m-staged', notes.length > 0);
+    };
+    cellEditors.set(cellKey(ev, key), draw);
+    draw();
+    return td;
+  }
+
+  /** One role at every event it's in: type a target, or open or hide it everywhere. */
+  function editRowCell(row) {
+    const td = el('td', { className: 'vct-m-need vct-m-edit' });
+    const at = events.filter((ev) => row.cells[ev.id]);
+    const everywhere = `${row.name} at ${plural(at.length, 'event')}`;
+    const setAll = (field, value) => { for (const ev of at) stage(ev, row.cells[ev.id], field, value); };
+    const box = targetBox(`Target: ${everywhere}`, '');
+    box.placeholder = 'All';
+    box.title = `Set the target for ${everywhere}`;
+    box.addEventListener('input', () => {
+      const n = asTarget(box.value);
+      box.classList.toggle('vct-m-bad', n === null && box.value !== '');
+      if (n !== null) for (const ev of at) if (row.cells[ev.id].target !== null) stage(ev, row.cells[ev.id], 'target', n);
+    });
+    const wrap = el('div', {}, box);
+    if (!row.custom) for (const open of [true, false]) {
+      const b = button('', { className: 'vct-m-toggle', title: `${open ? 'Let volunteers apply to' : 'Hide'} ${everywhere}`, onclick: () => setAll('open', open) });
+      b.setAttribute('aria-label', b.title);
+      b.append(eye(open));
+      b.firstChild.removeAttribute('title');
+      wrap.append(b);
+    }
+    td.append(wrap);
+    return td;
+  }
+
+  // ---------------------------------------------------------------- review and save
+  function describe(c) {
+    if (c.field === 'copy') return 'Add this custom role';
+    if (c.field === 'target') return `Target ${c.from} → ${c.to}`;
+    return c.to ? 'Hidden → Volunteers can apply' : 'Volunteers can apply → Hidden';
+  }
+  /** Every change listed under its event. `extra` adds a last cell to each row. */
+  function changeList(changes, extra = () => []) {
+    const list = el('div', { className: 'vct-m-scroll vct-m-events' });
+    for (const ev of [...new Map(changes.map((c) => [c.ev.id, c.ev])).values()].sort(byDate)) {
+      const mine = changes.filter((c) => c.ev.id === ev.id);
+      list.append(el('h3', {}, ev.name, el('span', { className: 'vct-count', textContent: ` ${ev.start} · ${plural(mine.length, 'change')}` })),
+        el('table', { className: 'vct-m-changes' }, el('tbody', {}, ...mine.map((c) => el('tr', {}, el('td', { textContent: c.name }), el('td', { textContent: describe(c) }), ...extra(c))))));
+    }
+    return list;
+  }
+
+  /** The last stop before VMS changes. `back` returns to where the changes came from, keeping them. */
+  function showReview(changes, back = () => { showGrid(); startEditing(); }) {
+    turn++;
+    editing = false;
+    dialog.oncancel = (e) => { e.preventDefault(); back(); };
+    const count = new Set(changes.map((c) => c.ev.id)).size;
+    const save = button(`Save ${scope(changes)}`, { className: 'vct-chip vct-m-save', onclick: () => run(changes) });
+    dialog.replaceChildren(header(el('strong', { textContent: 'Review changes' })),
+      el('div', { className: `vct-m-banner${count > 1 ? ' vct-m-several' : ''}` },
+        el('strong', { textContent: count > 1 ? `This changes ${count} events in VMS` : 'This changes 1 event in VMS' }),
+        el('span', { textContent: changes[0].field === 'copy' ? 'To undo a copy, delete the role in VMS under Manage Custom Roles.' : 'You can undo it from the next screen.' }),
+        save, button('Back', { className: 'vct-chip', onclick: back })),
+      el('div', { className: 'vct-m-body' }, changeList(changes)));
+  }
+
+  const warnLeaving = (e) => { e.preventDefault(); e.returnValue = ''; };
+  async function run(changes) {
+    const mine = ++turn;
+    for (const b of dialog.querySelectorAll('button')) b.disabled = true;
+    dialog.oncancel = (e) => e.preventDefault();
+    window.addEventListener('beforeunload', warnLeaving);
+    const say = busy();
+    const progress = (done, total) => mine === turn && say(`Saving ${done} of ${total}. Keep this page open…`);
+    progress(0, changes.length);
+    const save = changes[0].field === 'copy' ? B.copyRoles : B.saveChanges;
+    const results = await save(changes, progress);
+    window.removeEventListener('beforeunload', warnLeaving);
+    staged.clear();
+    if (mine === turn && dialog) showResults(results);
+  }
+
+  function showResults(results) {
+    dialog.oncancel = (e) => { e.preventDefault(); showTable(); };
+    const count = (state) => results.filter((r) => r.state === state).length;
+    const saved = results.filter((r) => r.state === 'saved');
+    const failed = count('failed');
+    const summary = [`${count('saved')} saved`, count('skipped') && `${count('skipped')} skipped`, failed && `${failed} not saved`].filter(Boolean).join(', ');
+    const status = el('strong', { textContent: summary });
+    status.setAttribute('role', 'status');
+    const undo = saved.length && saved[0].field !== 'copy'
+      ? button(`Undo ${plural(saved.length, 'change')}…`, { className: 'vct-chip', onclick: () => showReview(saved.map(({ state, note, ...c }) => ({ ...c, from: c.to, to: c.from })), () => showResults(results)) }) : '';
+    const LABELS = { saved: '✓ Saved', skipped: 'Skipped', failed: '✗ Not saved' };
+    // Problems first, so they aren't lost in a long list.
+    const order = { failed: 0, skipped: 1, saved: 2 };
+    dialog.replaceChildren(header(),
+      el('div', { className: `vct-m-banner${failed ? ' vct-m-several' : ''}` }, status,
+        el('span', { textContent: 'Each saved change was read back from VMS.' }),
+        button('Back to table', { className: 'vct-chip vct-m-primary', onclick: showTable }), undo),
+      el('div', { className: 'vct-m-body' }, changeList([...results].sort((a, b) => order[a.state] - order[b.state]),
+        (r) => [el('td', { className: `vct-m-${r.state}`, textContent: r.note ? `${LABELS[r.state]}: ${r.note}` : LABELS[r.state] })])));
+  }
+
+  // ---------------------------------------------------------------- copy custom roles
+  /** Pick an event, its custom roles, and the events to copy them to. VMS's own Clone does the copying. */
+  function showCopy(fromId = '') {
+    turn++;
+    dialog.oncancel = (e) => { e.preventDefault(); showTable(); };
+    const custom = (ev) => (ev.roles || []).filter((r) => r.custom);
+    const sources = events.filter((ev) => custom(ev).length);
+    const from = sources.find((ev) => ev.id === fromId) || sources[0];
+    const status = el('span', { className: 'vct-count vct-m-status' });
+    status.setAttribute('role', 'status');
+    const backButton = button('Back to table', { className: 'vct-chip', onclick: showTable });
+    if (!from) {
+      dialog.replaceChildren(header(el('strong', { textContent: 'Copy custom roles' }), backButton),
+        el('p', { className: 'vct-m-empty', textContent: 'None of these events have custom roles. Create one in VMS under Manage Custom Roles, then Refresh.' }));
+      return;
+    }
+    const pick = el('select', { className: 'vct-input' }, ...sources.map((ev) => el('option', { value: ev.id, textContent: `From ${ev.name} (${plural(custom(ev).length, 'custom role')})` })));
+    pick.value = from.id;
+    pick.setAttribute('aria-label', 'Copy from');
+    pick.addEventListener('change', () => showCopy(pick.value));
+    const review = button('Review copies', { className: 'vct-chip vct-m-primary' });
+    const update = () => {
+      const n = copies().length;
+      review.disabled = !n;
+      status.textContent = n ? plural(n, 'role') + ' to add' : 'Nothing to add. Select roles, and events that don’t have them yet.';
+    };
+    const unique = custom(from).filter((r, i, all) => all.findIndex((x) => roleKey(x) === roleKey(r)) === i);
+    const pickRoles = picker('Custom roles to copy', unique.map((r) => ({ value: r, name: plainRoleName(r.name), note: `Target ${r.target ?? '?'}`, on: false })), () => update());
+    const pickEvents = picker('Copy to', events.filter((ev) => ev.roles && ev !== from).map((ev) => ({ value: ev, name: ev.name, note: ev.start, on: false })), () => update());
+    const copies = () => pickEvents.chosen().flatMap((ev) => pickRoles.chosen()
+      .filter((r) => !ev.roles.some((x) => roleKey(x) === roleKey(r)))
+      .map((r) => ({ ev, key: roleKey(r), name: plainRoleName(r.name), field: 'copy', sourceId: r.id })));
+    review.addEventListener('click', () => {
+      const screen = [...dialog.childNodes];
+      const cancel = dialog.oncancel;
+      showReview(copies(), () => { dialog.replaceChildren(...screen); dialog.oncancel = cancel; });
+    });
+    dialog.replaceChildren(header(el('strong', { textContent: 'Copy custom roles' }), pick, review, backButton, status),
+      el('div', { className: 'vct-m-body' }, el('div', { className: 'vct-m-scroll vct-m-events vct-m-pick' }, pickRoles.node, pickEvents.node)));
+    update();
+  }
+
   // ---------------------------------------------------------------- express links
+  /** A titled list of checkboxes with All and None: items are { value, name, note, on }. */
+  function picker(title, items, onChange) {
+    const boxes = items.map((it) => ({ it, box: el('input', { type: 'checkbox', checked: it.on }) }));
+    const setAll = (on) => { for (const b of boxes) b.box.checked = on; onChange(); };
+    const node = el('fieldset', {}, el('legend', { textContent: title }),
+      el('div', { className: 'vct-toolbar' }, button('All', { className: 'vct-chip', onclick: () => setAll(true) }), button('None', { className: 'vct-chip', onclick: () => setAll(false) })),
+      ...boxes.map(({ it, box }) => el('label', {}, box, el('span', { textContent: it.name }), el('span', { className: 'vct-count', textContent: it.note }))));
+    node.addEventListener('change', onChange);
+    return { node, chosen: () => boxes.filter((b) => b.box.checked).map((b) => b.it.value) };
+  }
+
   /** Choose events and roles. Starts with the roles the table was showing. */
   function showLinks() {
     turn++;
@@ -313,18 +606,8 @@
     const status = el('span', { className: 'vct-count vct-m-status' });
     status.setAttribute('role', 'status');
 
-    /** A titled list of checkboxes with All and None. */
-    const picker = (title, items) => {
-      const boxes = items.map((it) => ({ it, box: el('input', { type: 'checkbox', checked: it.on }) }));
-      const setAll = (on) => { for (const b of boxes) b.box.checked = on; update(); };
-      const node = el('fieldset', {}, el('legend', { textContent: title }),
-        el('div', { className: 'vct-toolbar' }, button('All', { className: 'vct-chip', onclick: () => setAll(true) }), button('None', { className: 'vct-chip', onclick: () => setAll(false) })),
-        ...boxes.map(({ it, box }) => el('label', {}, box, el('span', { textContent: it.name }), el('span', { className: 'vct-count', textContent: it.note }))));
-      node.addEventListener('change', () => update());
-      return { node, chosen: () => boxes.filter((b) => b.box.checked).map((b) => b.it.value) };
-    };
-    const pickEvents = picker('Events', events.filter((ev) => ev.roles).map((ev) => ({ value: ev, name: ev.name, note: ev.start, on: true })));
-    const pickRoles = picker('Roles', rows.map((row) => ({ value: row, name: row.name, note: row.group === 'Key roles' ? 'Key' : '', on: shown.has(row.key) })));
+    const pickEvents = picker('Events', events.filter((ev) => ev.roles).map((ev) => ({ value: ev, name: ev.name, note: ev.start, on: true })), () => update());
+    const pickRoles = picker('Roles', rows.map((row) => ({ value: row, name: row.name, note: row.group === 'Key roles' ? 'Key' : '', on: shown.has(row.key) })), () => update());
     const update = () => {
       const evs = pickEvents.chosen();
       const count = pickRoles.chosen().reduce((n, row) => n + evs.filter((ev) => row.cells[ev.id]?.express).length, 0);

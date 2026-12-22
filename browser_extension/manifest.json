@@ -22,6 +22,7 @@
         "settings.js",
         "vms-common.js",
         "express-links.js",
+        "bulk-edit.js",
         "multi-event.js",
         "vms-enhance.js"
       ],
