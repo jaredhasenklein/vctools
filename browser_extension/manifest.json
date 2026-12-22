@@ -20,10 +20,13 @@
       ],
       "js": [
         "settings.js",
+        "vms-common.js",
+        "district.js",
         "vms-enhance.js"
       ],
       "css": [
-        "vms-enhance.css"
+        "vms-enhance.css",
+        "district.css"
       ],
       "run_at": "document_start"
     },

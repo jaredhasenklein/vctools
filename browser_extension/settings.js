@@ -1,7 +1,7 @@
 // Settings shared by the toolbar menu (popup.js) and the VMS page script (vms-enhance.js).
 // Stored in chrome.storage.sync, so they follow the user's Chrome profile.
-// Nothing about volunteers is ever stored here: only on/off switches, two colors,
-// and the IDs and names of events the user pinned.
+// Nothing about volunteers is ever stored here: only on/off switches, two colors, the IDs,
+// names, and dates of events the user pinned or grouped, and the IDs and names of favorite roles.
 
 (function () {
   /** Every feature switch, in the order the menu shows them. All are on by default. */
@@ -35,6 +35,8 @@
     { key: 'personTabs', group: 'Person page', label: 'Sticky tabs and jump link' },
     { key: 'personLegend', group: 'Person page', label: 'Readable legend', hint: 'Also greys out the broken Team Associations tab' },
 
+    { key: 'districtView', group: 'District view', label: 'District view', hint: 'Compare role targets, assignments, and applicants across several events' },
+
     { key: 'reportToolbar', group: 'Reports', label: 'Matching toolbar buttons' },
     { key: 'reportSort', group: 'Reports', label: 'Sort, filter, and row count', hint: 'Rearranges what is on screen; stores nothing' },
     { key: 'reportStickyHeader', group: 'Reports', label: 'Header stays visible' },
@@ -48,8 +50,15 @@
     colorMode: 'custom', // 'custom' or 'original' (VMS's own green and yellow)
     colors: { ...DEFAULT_COLORS },
     pins: {}, // { eventId: { name, start } }
+    groups: {}, // event groups for the district view: { groupId: { name, events: { eventId: { name, start } } } }
+    favoriteRoles: {}, // { roleKey: role name }, see roleKey in vms-common.js
+    districtSource: '', // last events shown in the district view: 'pins' or a group ID
     resourcesDismissed: false,
   };
+
+  /** Each group is its own storage key, because Chrome sync limits one key to 8 KB. */
+  const GROUP_PREFIX = 'group:';
+  const MAX_GROUP_EVENTS = 60;
 
   const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -60,16 +69,36 @@
     for (const k of Object.keys(features)) if (typeof s.features?.[k] === 'boolean') features[k] = s.features[k];
     const colors = { ...DEFAULT_COLORS };
     for (const k of ['met', 'notMet']) if (HEX.test(s.colors?.[k] || '')) colors[k] = s.colors[k];
-    const pins = {};
-    for (const [id, p] of Object.entries(s.pins || {})) {
-      if (/^\d+$/.test(id) && typeof p?.name === 'string') pins[id] = { name: p.name.slice(0, 200), start: String(p.start || '').slice(0, 20) };
+    const groups = {};
+    for (const [key, g] of Object.entries(s)) {
+      if (!key.startsWith(GROUP_PREFIX) || typeof g?.name !== 'string') continue;
+      groups[key.slice(GROUP_PREFIX.length)] = { name: g.name.slice(0, 60), events: cleanEvents(g.events, 90) };
     }
-    return { features, colorMode: s.colorMode === 'original' ? 'original' : 'custom', colors, pins, resourcesDismissed: s.resourcesDismissed === true };
+    const favoriteRoles = Object.fromEntries(Object.entries(s.favoriteRoles || {}).filter(([, name]) => typeof name === 'string'));
+    return {
+      features,
+      colorMode: s.colorMode === 'original' ? 'original' : 'custom',
+      colors,
+      pins: cleanEvents(s.pins, 200),
+      groups,
+      favoriteRoles,
+      districtSource: typeof s.districtSource === 'string' ? s.districtSource : '',
+      resourcesDismissed: s.resourcesDismissed === true,
+    };
+  }
+
+  /** { eventId: { name, start } } with bad entries dropped. */
+  function cleanEvents(events, maxName) {
+    const out = {};
+    for (const [id, e] of Object.entries(events || {})) {
+      if (/^\d+$/.test(id) && typeof e?.name === 'string') out[id] = { name: e.name.slice(0, maxName), start: String(e.start || '').slice(0, 20) };
+    }
+    return out;
   }
 
   async function load() {
     try {
-      return normalize(await chrome.storage.sync.get(['features', 'colorMode', 'colors', 'pins', 'resourcesDismissed']));
+      return normalize(await chrome.storage.sync.get(null));
     } catch {
       return normalize({});
     }
@@ -77,6 +106,13 @@
 
   function save(partial) {
     return chrome.storage.sync.set(partial);
+  }
+
+  function saveGroup(id, group) {
+    return save({ [GROUP_PREFIX + id]: { name: group.name.slice(0, 60), events: cleanEvents(group.events, 90) } });
+  }
+  function deleteGroup(id) {
+    return chrome.storage.sync.remove(GROUP_PREFIX + id);
   }
 
   /** Black or white text, whichever reads better on a background color. */
@@ -90,5 +126,5 @@
   /** Menu categories, in order: each switches every feature in its group. */
   const GROUPS = [...new Set(FEATURES.map((f) => f.group))];
 
-  globalThis.VCT_SETTINGS = { FEATURES, GROUPS, DEFAULTS, DEFAULT_COLORS, HEX, normalize, load, save, textOn };
+  globalThis.VCT_SETTINGS = { FEATURES, GROUPS, DEFAULTS, DEFAULT_COLORS, HEX, MAX_GROUP_EVENTS, normalize, load, save, saveGroup, deleteGroup, textOn };
 })();

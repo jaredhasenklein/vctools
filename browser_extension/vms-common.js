@@ -1,0 +1,138 @@
+// Helpers shared by the VMS page scripts (vms-enhance.js and district.js): small DOM
+// builders, and the two VMS pages we read. Loaded before both.
+//
+// Privacy: reads role names, IDs, and counts from an event page, and event names, IDs,
+// and dates from the user's own dashboard. Never volunteer names or details.
+
+(function () {
+  function el(tag, props = {}, ...kids) {
+    const n = Object.assign(document.createElement(tag), props);
+    for (const k of kids) n.append(k);
+    return n;
+  }
+  /** A button that never submits VMS's form (every VMS page is one big form). */
+  function button(text, props = {}) {
+    return el('button', { type: 'button', textContent: text, ...props });
+  }
+
+  const squash = (s) => (s || '').replace(/\s+/g, '').toLowerCase();
+  const tidy = (s) => (s || '').replace(/\s+/g, ' ').trim();
+  /** Column index by header text, so a reordered or renamed-elsewhere table still works. */
+  function colIndex(table, name) {
+    const heads = [...table.querySelectorAll('thead th')];
+    return heads.findIndex((th) => squash(th.textContent) === squash(name));
+  }
+  const num = (td) => {
+    const n = parseInt((td?.textContent || '').trim(), 10);
+    return Number.isNaN(n) ? 0 : n;
+  };
+
+  function eventUrl(id) {
+    const url = new URL('/VMS/Events/EventDetails.aspx', location.origin);
+    url.searchParams.set('ID', id);
+    return url.href;
+  }
+  function eventIdFrom(a) {
+    return a ? new URL(a.href, location.href).searchParams.get('ID') : null;
+  }
+  /** VMS needs Custom=1 for custom roles; without it the ID is looked up among FIRST's own roles. */
+  function roleUrl(eventId, role) {
+    const url = new URL('/VMS/Roles/RoleScheduling.aspx', location.origin);
+    url.searchParams.set('ID', eventId);
+    url.searchParams.set('RoleID', role.id);
+    if (role.custom) url.searchParams.set('Custom', '1');
+    return url.href;
+  }
+  /** The role a VMS link or address points to: { id, custom }. */
+  function roleFrom(href) {
+    const params = new URL(href, location.href).searchParams;
+    return { id: params.get('RoleID'), custom: params.get('Custom') === '1' };
+  }
+  const plainRoleName = (name) => tidy(name).replace(/\s*\(hidden\)$/i, '');
+  /** Same key = same role at every event. FIRST's roles share an ID; custom roles get a new one per event, so use the name. */
+  function roleKey(role) {
+    return role.custom ? `custom:${plainRoleName(role.name).toLowerCase()}` : `role:${role.id}`;
+  }
+
+  /** A VMS page the user can already open, parsed; null when offline or VMS has a hiccup. */
+  async function fetchPage(url) {
+    try {
+      const res = await fetch(url, { credentials: 'include' });
+      return res.ok ? new DOMParser().parseFromString(await res.text(), 'text/html') : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * An event's roles in the order its page lists them, or null if they can't be read:
+   * [{ id, custom, name, group, target, assigned, tentative, unassigned }].
+   * Kept in this tab for 10 minutes; `fresh` skips that copy. A count is null if VMS drops its column.
+   */
+  async function eventRoles(eventId, { fresh = false } = {}) {
+    const key = `vct-event-roles-${eventId}`;
+    if (!fresh) try {
+      const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached.roles;
+    } catch { /* storage unavailable */ }
+    const doc = await fetchPage(eventUrl(eventId));
+    const tables = [...(doc?.querySelectorAll('#CurrentEvents table.EventRoleTable') || [])];
+    if (!tables.length) return null; // an error page, or signed out
+    // VMS sorts each table by role name in the browser, so match that order: Key roles A to Z, then Non-key.
+    const roles = tables.flatMap((t) => {
+      const cols = {
+        target: colIndex(t, 'Role Target'),
+        assigned: colIndex(t, 'Total Volunteer Assignments'),
+        tentative: colIndex(t, 'Tentatively Assigned'),
+        unassigned: colIndex(t, 'Unassigned Volunteer Applicants'),
+      };
+      const group = t.closest('[id^="groupDetail"]')?.id === 'groupDetail1' ? 'Key roles' : 'Non-key roles';
+      return [...(t.tBodies[0]?.rows || [])]
+        .map((row) => {
+          const a = row.cells[0]?.querySelector('a');
+          const counts = Object.fromEntries(Object.entries(cols).map(([k, i]) => [k, i >= 0 ? num(row.cells[i]) : null]));
+          return a && { ...roleFrom(a.getAttribute('href')), name: tidy(a.textContent), group, ...counts };
+        })
+        .filter((r) => r?.id)
+        .sort((x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' }));
+    });
+    try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), roles })); } catch { /* ignore */ }
+    return roles;
+  }
+
+  const EVENTS_KEY = 'vct-events';
+  /** The dashboard's events as [{ program, events: [{ id, name, start }] }]. Reads no other columns. */
+  function readEvents(doc) {
+    return [...doc.querySelectorAll('table[id^="EventsTable"]')].map((t) => {
+      const startCol = colIndex(t, 'Start Date');
+      const header = doc.getElementById(t.id.replace('EventsTable', 'groupHeader'));
+      const events = [...(t.tBodies[0]?.rows || [])].map((r) => {
+        const a = r.cells[0]?.querySelector('a');
+        return { id: eventIdFrom(a), name: tidy(a?.textContent), start: startCol >= 0 ? r.cells[startCol]?.textContent.trim() || '' : '' };
+      }).filter((ev) => ev.id);
+      return { program: tidy(header?.querySelector('a.grouping')?.textContent) || 'Events', events };
+    }).filter((g) => g.events.length);
+  }
+  function cacheEvents(groups) {
+    try { sessionStorage.setItem(EVENTS_KEY, JSON.stringify({ at: Date.now(), groups })); } catch { /* ignore */ }
+  }
+  /** On the dashboard, keep the list so other features don't have to load that large page again. */
+  function rememberEvents() {
+    const groups = readEvents(document);
+    if (groups.length) cacheEvents(groups);
+  }
+  /** Every event on the user's dashboard, or null if it can't be read. Kept in this tab for an hour. */
+  async function allEvents() {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(EVENTS_KEY) || 'null');
+      if (cached && Date.now() - cached.at < 60 * 60 * 1000) return cached.groups;
+    } catch { /* storage unavailable */ }
+    const doc = await fetchPage(new URL('/VMS/Default.aspx', location.origin));
+    const groups = doc ? readEvents(doc) : [];
+    if (!groups.length) return null;
+    cacheEvents(groups);
+    return groups;
+  }
+
+  globalThis.VCT_COMMON = { el, button, colIndex, num, eventUrl, eventIdFrom, roleUrl, roleFrom, roleKey, plainRoleName, eventRoles, rememberEvents, allEvents };
+})();
