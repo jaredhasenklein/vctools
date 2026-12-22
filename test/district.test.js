@@ -10,7 +10,7 @@ const $$ = (s) => [...document.querySelectorAll(`#vct-district ${s}`)];
 const press = (label) => $$('button').find((b) => b.textContent === label).click();
 
 const role = (id, name, target, assigned, tentative, unassigned, custom = '') =>
-  `<tr><td><a href="/VMS/Roles/RoleScheduling.aspx?ID=1&RoleID=${id}${custom}">${name}</a></td><td></td><td>${target}</td><td>${assigned}</td><td>${tentative}</td><td>${unassigned}</td></tr>`;
+  `<tr><td><a href="/VMS/Roles/RoleScheduling.aspx?ID=1&RoleID=${id}${custom}">${name}</a></td><td>${custom || /Hidden/.test(name) ? '' : `<a href="/VMS/ExpressInvite.aspx?EventId=1&RoleId=${id}&IsCustom=False">View</a>`}</td><td>${target}</td><td>${assigned}</td><td>${tentative}</td><td>${unassigned}</td></tr>`;
 const table = (n, rows) => `<div id="groupDetail${n}"><table class="EventRoleTable"><thead><tr><th>Event Role</th><th>Express Invitation</th><th>Role Target</th><th>Total Volunteer Assignments</th><th>Tentatively<br>Assigned</th><th>Unassigned Volunteer<br>Applicants</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 const PAGES = {
   5: table(1, role(39, 'Referee', 5, 2, 1, 6)) + table(2, role(41, 'Queuer', 4, 4, 0, 0) + role(9001, 'Snack Captain', 1, 0, 0, 0, '&Custom=1')),
@@ -24,9 +24,13 @@ const pins = { 5: { name: 'Pawnee Regional', start: '3/15/2027' }, 6: { name: 'G
 
 let store;
 let requests;
+let express;
+let linkFor;
 beforeEach(() => {
   store = {};
   requests = [];
+  express = [];
+  linkFor = (ev, ro) => `https://my.firstinspires.org/sample-app/landing-page/event-${ev}/role-${ro}`;
   sessionStorage.clear();
   document.body.innerHTML = '';
   window.history.replaceState({}, '', '/VMS/Default.aspx');
@@ -37,18 +41,23 @@ beforeEach(() => {
   } } };
   globalThis.fetch = window.fetch = async (u, init) => {
     requests.push(init?.method || 'GET');
-    const id = new URL(u, location.href).searchParams.get('ID');
+    const url = new URL(u, location.href);
+    if (url.pathname.endsWith('ExpressInvite.aspx')) {
+      express.push(url.search);
+      return { ok: true, text: async () => `<script>var InviteUrl = '${linkFor(url.searchParams.get('EventId'), url.searchParams.get('RoleId'))}';</script>` };
+    }
+    const id = url.searchParams.get('ID');
     const html = id ? PAGES[id] && `<div id="CurrentEvents">${PAGES[id]}</div>` : DASHBOARD;
     return { ok: true, text: async () => html || 'Oops' };
   };
   // jsdom has no modal dialogs.
   window.HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
   window.HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); this.dispatchEvent(new Event('close')); };
-  ['settings.js', 'vms-common.js', 'district.js'].forEach(load);
+  ['settings.js', 'vms-common.js', 'express-links.js', 'district.js'].forEach(load);
 });
 const open = async (saved) => { Object.assign(store, saved); window.VCT_DISTRICT.open(); await settle(); };
-const names = () => $$('tbody tr:not(.vct-d-group) th > span:not(.vct-d-tag)').map((s) => s.textContent);
-const rowOf = (name) => $$('tbody tr').find((r) => r.querySelector('th > span')?.textContent === name);
+const names = () => $$('tbody tr:not(.vct-d-group) .vct-d-role > span:not(.vct-d-tag)').map((s) => s.textContent);
+const rowOf = (name) => $$('tbody tr').find((r) => r.querySelector('.vct-d-role > span')?.textContent === name);
 
 describe('district view', () => {
   it('lines up roles across pinned events, soonest first, with totals', async () => {
@@ -56,11 +65,10 @@ describe('district view', () => {
     expect($$('thead a').map((a) => a.textContent)).toEqual(['Greendale Regional', 'Pawnee Regional']);
     expect(names()).toEqual(['Referee', 'Photographer', 'Queuer', 'Snack Captain']);
     const cells = [...rowOf('Referee').cells].slice(1);
-    expect(cells.map((c) => c.querySelector('.vct-d-main').textContent)).toEqual(['5 / 8', '3 / 3', '2 / 5']);
-    expect(cells[0].textContent).toContain('7 unassigned');
-    expect(cells[2].className).toBe('vct-d-short');
+    expect(cells.map((c) => c.textContent)).toEqual(['3 more', '3 / 3✓1 applicant', '2 / 56 applicants']);
+    expect(cells.map((c) => c.className)).toEqual(['vct-d-need', 'vct-d-met', 'vct-d-short']);
     expect(cells[2].querySelector('a').title).toContain('1 tentative');
-    expect($('tfoot').rows[0].cells[1].querySelector('.vct-d-main').textContent).toBe('12 / 16');
+    expect([...$('tfoot').rows[0].cells].map((c) => c.textContent)).toEqual(['All roles', '4 more', '6 / 6', '6 / 10']);
     expect(new Set(requests)).toEqual(new Set(['GET'])); // read-only
   });
 
@@ -69,6 +77,30 @@ describe('district view', () => {
     const links = [...rowOf('Snack Captain').querySelectorAll('td a')].map((a) => a.getAttribute('href').replace(location.origin, ''));
     expect(links).toEqual(['/VMS/Roles/RoleScheduling.aspx?ID=6&RoleID=9002&Custom=1', '/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=9001&Custom=1']);
     expect(rowOf('Photographer').cells[3].textContent).toBe('–');
+  });
+
+  it('covers the grid until every event is in, then shows them together', async () => {
+    let release;
+    const real = window.fetch;
+    globalThis.fetch = window.fetch = async (u, i) => { if (/ID=6/.test(u)) await new Promise((r) => { release = r; }); return real(u, i); };
+    await open({ pins });
+    expect($('.vct-d-busy').textContent).toBe('Loading 1 of 2 events…');
+    expect(names()).toEqual([]);
+    release();
+    await settle();
+    expect($('.vct-d-busy')).toBeNull();
+    expect(names()).toHaveLength(4);
+  });
+
+  it('marks hidden roles without losing whether the target is met', async () => {
+    const saved = PAGES[6];
+    PAGES[6] = table(1, role(39, 'Referee (Hidden)', 1, 1, 0, 0));
+    await open({ pins });
+    const cell = rowOf('Referee').cells[2];
+    PAGES[6] = saved;
+    expect(cell.className).toBe('vct-d-met vct-d-hidden');
+    expect(cell.querySelector('.vct-d-check')).not.toBeNull();
+    expect(cell.querySelector('[aria-label=Hidden]')).not.toBeNull();
   });
 
   it('filters by need and favorites, and remembers favorites', async () => {
@@ -120,5 +152,56 @@ describe('district view', () => {
     press('Select all shown');
     expect($('.vct-d-status').textContent).toContain('up to 60 events');
     expect($$('input[type=checkbox]').some((b) => b.checked)).toBe(false);
+  });
+});
+
+describe('express links', () => {
+  const event = (id) => ({ id: String(id), name: `Event ${id}`, start: '3/1/2027' });
+  const row = (id, evs, extra = {}) => ({ key: `role:${id}`, name: `Role ${id}`, cells: Object.fromEntries(evs.map((ev) => [ev.id, { id: String(id), custom: false, express: true, ...extra }])) });
+
+  it('works out most links, reading about one page per event and role', async () => {
+    const evs = [1, 2, 3, 4, 5].map(event);
+    const rows = Array.from({ length: 20 }, (_, i) => row(100 + i, evs));
+    const links = await window.VCT_EXPRESS.getLinks(evs, rows);
+    expect(links.size).toBe(100);
+    for (const ev of evs) for (const r of rows) expect(links.get(`${ev.id}|${r.key}`)).toBe(linkFor(ev.id, r.key.slice(5)));
+    expect(express.length).toBeLessThanOrEqual(5 + 20 + 5);
+  });
+
+  it('reads every page when the pattern stops holding', async () => {
+    linkFor = (ev, ro) => `https://my.firstinspires.org/sample-app/landing-page/event-${ev}/role-${ro}-${ev}`;
+    const evs = [1, 2, 3].map(event);
+    const rows = [10, 11, 12, 13].map((id) => row(id, evs));
+    const links = await window.VCT_EXPRESS.getLinks(evs, rows);
+    for (const ev of evs) for (const r of rows) expect(links.get(`${ev.id}|${r.key}`)).toBe(linkFor(ev.id, r.key.slice(5)));
+  });
+
+  it('leaves out roles VMS has no link for', async () => {
+    const evs = [1, 2].map(event);
+    const links = await window.VCT_EXPRESS.getLinks(evs, [row(10, [evs[0]]), row(11, evs, { express: false })]);
+    expect([...links.keys()]).toEqual(['1|role:10']);
+  });
+
+  it('copies the chosen links as a table or a list', async () => {
+    const copied = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => { copied.push(s); } } });
+    await open({ pins });
+    press('Express links');
+    // Custom and hidden roles without a link aren't offered.
+    expect($$('fieldset')[1].textContent).not.toContain('Snack Captain');
+    expect($('.vct-d-status').textContent).toBe('3 links');
+    press('Get links');
+    await settle();
+    press('Copy as table');
+    await settle();
+    expect(copied[0].split('\n')).toEqual([
+      'Role\tGreendale Regional\tPawnee Regional',
+      `Referee\t${linkFor(6, 39)}\t${linkFor(5, 39)}`,
+      `Queuer\t\t${linkFor(5, 41)}`,
+    ]);
+    press('Copy as list');
+    await settle();
+    expect(copied[1]).toBe(`Greendale Regional (3/8/2027)\nReferee: ${linkFor(6, 39)}\n\nPawnee Regional (3/15/2027)\nReferee: ${linkFor(5, 39)}\nQueuer: ${linkFor(5, 41)}`);
+    expect(new Set(requests)).toEqual(new Set(['GET']));
   });
 });

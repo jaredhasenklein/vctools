@@ -54,19 +54,33 @@
     return role.custom ? `custom:${plainRoleName(role.name).toLowerCase()}` : `role:${role.id}`;
   }
 
-  /** A VMS page the user can already open, parsed; null when offline or VMS has a hiccup. */
-  async function fetchPage(url) {
+  /** The HTML of a VMS page the user can already open; null when offline or VMS has a hiccup. */
+  async function fetchText(url) {
     try {
       const res = await fetch(url, { credentials: 'include' });
-      return res.ok ? new DOMParser().parseFromString(await res.text(), 'text/html') : null;
+      return res.ok ? await res.text() : null;
     } catch {
       return null;
     }
   }
+  async function fetchPage(url) {
+    const html = await fetchText(url);
+    return html === null ? null : new DOMParser().parseFromString(html, 'text/html');
+  }
+
+  /** Run `task` on every item, a few at a time. VMS answers requests about one at a time, so more doesn't help. */
+  async function inTurn(items, task, atOnce = 4) {
+    const queue = [...items];
+    const worker = async () => {
+      while (queue.length) await task(queue.shift());
+    };
+    await Promise.all(Array.from({ length: atOnce }, worker));
+  }
 
   /**
    * An event's roles in the order its page lists them, or null if they can't be read:
-   * [{ id, custom, name, group, target, assigned, tentative, unassigned }].
+   * [{ id, custom, name, group, target, assigned, tentative, applicants, express }].
+   * `applicants` applied for the role and aren't assigned yet; `express` is whether VMS offers an express link.
    * Kept in this tab for 10 minutes; `fresh` skips that copy. A count is null if VMS drops its column.
    */
   async function eventRoles(eventId, { fresh = false } = {}) {
@@ -84,14 +98,14 @@
         target: colIndex(t, 'Role Target'),
         assigned: colIndex(t, 'Total Volunteer Assignments'),
         tentative: colIndex(t, 'Tentatively Assigned'),
-        unassigned: colIndex(t, 'Unassigned Volunteer Applicants'),
+        applicants: colIndex(t, 'Unassigned Volunteer Applicants'),
       };
       const group = t.closest('[id^="groupDetail"]')?.id === 'groupDetail1' ? 'Key roles' : 'Non-key roles';
       return [...(t.tBodies[0]?.rows || [])]
         .map((row) => {
           const a = row.cells[0]?.querySelector('a');
           const counts = Object.fromEntries(Object.entries(cols).map(([k, i]) => [k, i >= 0 ? num(row.cells[i]) : null]));
-          return a && { ...roleFrom(a.getAttribute('href')), name: tidy(a.textContent), group, ...counts };
+          return a && { ...roleFrom(a.getAttribute('href')), name: tidy(a.textContent), group, ...counts, express: !!row.querySelector('a[href*="ExpressInvite.aspx" i]') };
         })
         .filter((r) => r?.id)
         .sort((x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' }));
@@ -134,5 +148,5 @@
     return groups;
   }
 
-  globalThis.VCT_COMMON = { el, button, colIndex, num, eventUrl, eventIdFrom, roleUrl, roleFrom, roleKey, plainRoleName, eventRoles, rememberEvents, allEvents };
+  globalThis.VCT_COMMON = { el, button, colIndex, num, eventUrl, eventIdFrom, roleUrl, roleFrom, roleKey, plainRoleName, fetchText, inTurn, eventRoles, rememberEvents, allEvents };
 })();

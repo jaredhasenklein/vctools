@@ -1,19 +1,20 @@
 // District view: one table of roles (rows) by events (columns), over any VMS page.
 // Opened with VCT_DISTRICT.open() from the top bar or dashboard (see vms-enhance.js).
 //
-// Read-only: it loads each event's page and shows its counts. It changes nothing in VMS.
+// Read-only: it loads each event's page and shows its counts, and collects express links
+// (see express-links.js). It changes nothing in VMS.
 // Saved with the user's settings: event groups and favorite roles. Counts are not saved.
 
 (function () {
   const S = globalThis.VCT_SETTINGS;
-  const { el, button, eventUrl, roleUrl, roleKey, plainRoleName, eventRoles, allEvents } = globalThis.VCT_COMMON;
+  const { el, button, eventUrl, roleUrl, roleKey, plainRoleName, inTurn, eventRoles, allEvents } = globalThis.VCT_COMMON;
+  const X = globalThis.VCT_EXPRESS;
   const PINS = 'pins';
-  const AT_ONCE = 4; // event pages requested together; VMS answers them about one at a time
 
   let settings;
   let dialog = null;
   let source = ''; // PINS or a group ID
-  let events = []; // [{ id, name, start, roles }]; roles is undefined while loading, null if it failed
+  let events = []; // [{ id, name, start, roles }]; roles is undefined before the first load, null if it failed
   let loadedAt = null;
   let turn = 0; // ignores pages that arrive after the user moved on
   let query = '';
@@ -22,7 +23,10 @@
 
   const isHidden = (role) => /\(hidden\)$/i.test(role.name);
   const isShort = (role) => role.target !== null && role.assigned !== null && role.assigned < role.target;
+  const isMet = (role) => role.target !== null && role.assigned > 0 && role.assigned >= role.target;
   const sum = (roles, key) => roles.reduce((n, r) => n + (r[key] || 0), 0);
+  /** Volunteers still needed. Extra people at one event don't make up for a gap at another. */
+  const needed = (roles) => roles.filter(isShort).reduce((n, r) => n + r.target - r.assigned, 0);
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   function dateValue(start) {
     const m = (start || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
@@ -50,7 +54,7 @@
       return words.every((w) => row.name.toLowerCase().includes(w))
         && (!active.favorites || favorites[row.key])
         && (!active.needs || cells.some(isShort))
-        && (!active.applicants || cells.some((r) => r.unassigned > 0))
+        && (!active.applicants || cells.some((r) => r.applicants > 0))
         && (!active.keyOnly || row.group === 'Key roles')
         && (!active.hideHidden || !cells.every(isHidden));
     });
@@ -111,9 +115,11 @@
       header(pick,
         source === PINS ? '' : button('Edit group', { className: 'vct-chip', onclick: () => showEditor(source) }),
         button('New group', { className: 'vct-chip', onclick: () => showEditor(null) }),
-        button('Refresh', { className: 'vct-chip', onclick: load })),
+        button('Refresh', { className: 'vct-chip', onclick: load }),
+        button('Express links', { className: 'vct-chip vct-d-links', disabled: true, onclick: showLinks })),
       el('div', { className: 'vct-toolbar vct-d-bar' }, search, ...chips, status),
-      el('div', { className: 'vct-d-scroll', tabIndex: 0 }));
+      el('div', { className: 'vct-d-body' }, el('div', { className: 'vct-d-scroll', tabIndex: 0 })),
+      legend());
     if (settings.districtSource !== source) {
       settings.districtSource = source;
       S.save({ districtSource: source }).catch(() => {}); // only a convenience
@@ -121,54 +127,108 @@
     load();
   }
 
-  /** Read every event's page, a few at a time, filling in the table as they arrive. */
+  /** Gray out the area under the toolbar behind a spinner. Returns a function that updates its message; null clears it. */
+  function busy() {
+    const body = dialog.querySelector('.vct-d-body');
+    body.querySelector('.vct-d-busy')?.remove();
+    const text = el('span');
+    const box = el('div', { className: 'vct-d-busy' }, el('div', { className: 'vct-d-busy-card' }, el('span', { className: 'vct-d-spin' }), text));
+    box.setAttribute('role', 'status');
+    body.append(box);
+    body.firstChild.inert = true;
+    return (message) => {
+      if (message !== null) {
+        text.textContent = message;
+        return;
+      }
+      box.remove();
+      body.firstChild.inert = false;
+    };
+  }
+
+  /** Read every event's page, then show them all at once. A refresh keeps the old numbers, grayed out, until then. */
   async function load() {
     const mine = ++turn;
     const chosen = source === PINS ? settings.pins : settings.groups[source].events;
-    events = Object.entries(chosen).map(([id, e]) => ({ id, ...e, roles: undefined })).sort(byDate);
-    loadedAt = null;
+    const next = Object.entries(chosen).map(([id, e]) => ({ id, ...e, roles: undefined })).sort(byDate);
+    const same = next.length === events.length && next.every((ev, i) => ev.id === events[i].id);
+    if (!same || !loadedAt) {
+      events = next;
+      loadedAt = null;
+    }
     renderTable();
-    const queue = [...events];
-    const worker = async () => {
-      for (let ev = queue.shift(); ev && mine === turn; ev = queue.shift()) {
-        const roles = await eventRoles(ev.id, { fresh: true });
-        if (mine !== turn) return;
-        ev.roles = roles;
-        renderTable();
-      }
-    };
-    await Promise.all(Array.from({ length: AT_ONCE }, worker));
+    const linksButton = dialog.querySelector('.vct-d-links');
+    linksButton.disabled = true;
+    const say = busy();
+    let done = 0;
+    const progress = () => say(`Loading ${done} of ${plural(next.length, 'event')}…`);
+    progress();
+    await inTurn(next, async (ev) => {
+      if (mine !== turn) return;
+      ev.roles = await eventRoles(ev.id, { fresh: true });
+      done++;
+      if (mine === turn) progress();
+    });
     if (mine !== turn) return;
+    events = next;
     loadedAt = new Date();
+    say(null);
+    linksButton.disabled = !events.some((ev) => ev.roles);
     renderTable();
   }
 
   function statusText(shown, total) {
-    const done = events.filter((ev) => ev.roles !== undefined).length;
     if (!events.length) return 'This group has no events yet.';
-    if (done < events.length) return `Loading… ${done} of ${plural(events.length, 'event')}`;
+    if (!loadedAt) return '';
     const failed = events.filter((ev) => ev.roles === null).length;
-    const time = loadedAt ? ` · Updated ${loadedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
-    return `${shown === total ? total : `${shown} of ${total}`} roles, ${plural(events.length, 'event')}${time}${failed ? ` · ${plural(failed, 'event')} couldn’t load, try Refresh` : ''}`;
+    const time = loadedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return `${shown === total ? total : `${shown} of ${total}`} roles, ${plural(events.length, 'event')} · Updated ${time}${failed ? ` · ${plural(failed, 'event')} couldn’t load, try Refresh` : ''}`;
   }
 
-  /** "2 / 5" (assigned / target), with waiting applicants under it. */
+  /** Color says whether the target is met; the check mark and the crossed-out eye say it without color. */
+  const check = () => el('span', { className: 'vct-d-check', textContent: '✓' });
+  function hiddenMark() {
+    const mark = el('span', { className: 'vct-d-eye', title: 'Hidden: volunteers can’t apply' });
+    mark.setAttribute('role', 'img');
+    mark.setAttribute('aria-label', 'Hidden');
+    mark.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg>';
+    return mark;
+  }
+  function legend() {
+    return el('div', { className: 'vct-d-key' },
+      el('span', { textContent: 'Assigned / target' }),
+      el('span', {}, el('i', { className: 'vct-d-met' }), check(), ' Target met'),
+      el('span', {}, el('i', { className: 'vct-d-short' }), 'Needs volunteers'),
+      el('span', {}, hiddenMark(), ' Hidden from applicants'),
+      el('span', { textContent: 'Click a cell to open the role in a new tab' }));
+  }
+
   function counts(roles) {
     const known = roles.every((r) => r.target !== null && r.assigned !== null);
-    const waiting = sum(roles, 'unassigned');
-    const main = el('span', { className: 'vct-d-main', textContent: known ? `${sum(roles, 'assigned')} / ${sum(roles, 'target')}` : '?' });
-    return waiting ? [main, el('span', { className: 'vct-d-sub', textContent: `${waiting} unassigned` })] : [main];
+    return el('span', { className: 'vct-d-main', textContent: known ? `${sum(roles, 'assigned')} / ${sum(roles, 'target')}` : '?' });
   }
 
   function roleCell(ev, role) {
-    if (ev.roles === undefined) return el('td', { className: 'vct-d-none', textContent: '…' });
     if (!role) return el('td', { className: 'vct-d-none', textContent: '–', title: ev.roles ? 'Not a role at this event' : 'Couldn’t load this event' });
-    const a = el('a', { href: roleUrl(ev.id, role), target: '_blank', rel: 'noopener' }, ...counts([role]));
-    if (isHidden(role)) a.append(el('span', { className: 'vct-d-sub', textContent: 'Hidden' }));
-    a.title = [`${plainRoleName(role.name)} at ${ev.name}`, `${role.assigned ?? '?'} assigned`, `${role.tentative ?? '?'} tentative`, `${role.unassigned ?? '?'} unassigned applicants`, `Target ${role.target ?? '?'}`].join('\n');
+    const a = el('a', { href: roleUrl(ev.id, role), target: '_blank', rel: 'noopener' }, counts([role]));
+    if (isMet(role)) a.append(check());
+    if (role.applicants) a.append(el('span', { className: 'vct-d-sub', textContent: plural(role.applicants, 'applicant') }));
+    if (isHidden(role)) a.append(hiddenMark());
+    a.title = [`${plainRoleName(role.name)} at ${ev.name}`, `${role.assigned ?? '?'} assigned, ${role.tentative ?? '?'} tentative`, `Target ${role.target ?? '?'}`, `${role.applicants ?? '?'} applied and not assigned yet`, ...(isHidden(role) ? ['Hidden: volunteers can’t apply'] : [])].join('\n');
     const td = el('td', {}, a);
-    if (isShort(role)) td.className = 'vct-d-short';
-    else if (!role.target) td.className = 'vct-d-notarget';
+    td.className = [isMet(role) ? 'vct-d-met' : isShort(role) ? 'vct-d-short' : 'vct-d-notarget', isHidden(role) ? 'vct-d-hidden' : ''].join(' ').trim();
+    return td;
+  }
+
+  /** "7 more" across the events shown, or a check when every target is met. */
+  function neededCell(roles) {
+    const short = roles.filter(isShort);
+    const td = el('td', { className: 'vct-d-need' });
+    if (short.length) {
+      td.append(el('strong', { textContent: `${needed(roles)} more` }));
+      td.title = `Below target at ${short.length} of ${plural(roles.length, 'event')}`;
+    } else if (roles.some((r) => r.target)) td.append(check());
+    else td.append(el('span', { className: 'vct-d-sub', textContent: 'No target' }));
     return td;
   }
 
@@ -208,7 +268,8 @@
     const rows = filterRows(all, { active: filters, text: query, favorites: settings.favoriteRoles });
     dialog.querySelector('.vct-d-status').textContent = statusText(rows.length, all.length);
 
-    const head = el('tr', {}, el('th', { textContent: 'Role', scope: 'col' }), el('th', { textContent: 'All events', scope: 'col', className: 'vct-d-total' }));
+    const head = el('tr', {}, el('th', { textContent: 'Role', scope: 'col' }),
+      el('th', { textContent: 'Still needed', scope: 'col', className: 'vct-d-need', title: 'Volunteers needed to reach every target, added up across these events' }));
     for (const ev of events) {
       head.append(el('th', { scope: 'col' }, el('a', { href: eventUrl(ev.id), target: '_blank', rel: 'noopener', textContent: ev.name, title: ev.name }),
         el('span', { className: 'vct-d-sub', textContent: ev.roles === null ? 'Couldn’t load' : ev.start })));
@@ -220,23 +281,102 @@
         group = row.group;
         body.append(el('tr', { className: 'vct-d-group' }, rowHead(group), el('td', { colSpan: events.length + 1 })));
       }
-      const cells = Object.values(row.cells);
-      const total = el('td', { className: 'vct-d-total' }, ...counts(cells));
-      if (cells.some(isShort)) total.append(el('span', { className: 'vct-d-sub', textContent: `short at ${plural(cells.filter(isShort).length, 'event')}` }));
       body.append(el('tr', {},
-        rowHead(favoriteStar(row), el('span', { textContent: row.name }), row.custom ? el('span', { className: 'vct-d-tag', textContent: 'Custom' }) : ''),
-        total, ...events.map((ev) => roleCell(ev, row.cells[ev.id]))));
+        rowHead(el('div', { className: 'vct-d-role' }, favoriteStar(row), el('span', { textContent: row.name }), row.custom ? el('span', { className: 'vct-d-tag', textContent: 'Custom' }) : '')),
+        neededCell(Object.values(row.cells)), ...events.map((ev) => roleCell(ev, row.cells[ev.id]))));
     }
+    const shown = rows.flatMap((r) => Object.values(r.cells));
     const foot = el('tr', {}, rowHead(rows.length === all.length ? 'All roles' : `${plural(rows.length, 'role')} shown`),
-      el('td', { className: 'vct-d-total' }, ...counts(rows.flatMap((r) => Object.values(r.cells)))),
-      ...events.map((ev) => (ev.roles ? el('td', {}, ...counts(rows.map((r) => r.cells[ev.id]).filter(Boolean))) : el('td', { className: 'vct-d-none', textContent: ev.roles === null ? '–' : '…' }))));
+      el('td', { className: 'vct-d-need', textContent: needed(shown) ? `${needed(shown)} more` : '✓' }),
+      ...events.map((ev) => el('td', {}, ev.roles ? counts(rows.map((r) => r.cells[ev.id]).filter(Boolean)) : '–')));
 
     const { scrollTop, scrollLeft } = scroller;
     const empty = all.length && !rows.length ? el('p', { className: 'vct-d-empty', textContent: filters.favorites && !Object.keys(settings.favoriteRoles).length ? 'No favorites yet. Turn off ★ Favorites, then click ☆ beside a role.' : 'No roles match.' }) : '';
-    scroller.replaceChildren(el('table', {}, el('thead', {}, head), body, rows.length ? el('tfoot', {}, foot) : ''), empty,
-      el('p', { className: 'vct-d-key', textContent: 'Each cell is assigned / target, with unassigned applicants below. Marked cells are below target. Click a cell to open that role in a new tab. In totals, a volunteer who applied to several roles or events can be counted more than once.' }));
+    scroller.replaceChildren(el('table', {}, el('thead', {}, head), body, rows.length ? el('tfoot', {}, foot) : ''), empty);
     scroller.scrollTop = scrollTop;
     scroller.scrollLeft = scrollLeft;
+  }
+
+  // ---------------------------------------------------------------- express links
+  /** Choose events and roles. Starts with the roles the table was showing. */
+  function showLinks() {
+    turn++;
+    dialog.oncancel = (e) => { e.preventDefault(); showTable(); };
+    const rows = buildRows(events).filter((row) => Object.values(row.cells).some((r) => r.express));
+    const shown = new Set(filterRows(rows, { active: filters, text: query, favorites: settings.favoriteRoles }).map((r) => r.key));
+    const get = button('Get links', { className: 'vct-chip vct-d-primary' });
+    const status = el('span', { className: 'vct-count vct-d-status' });
+    status.setAttribute('role', 'status');
+
+    /** A titled list of checkboxes with All and None. */
+    const picker = (title, items) => {
+      const boxes = items.map((it) => ({ it, box: el('input', { type: 'checkbox', checked: it.on }) }));
+      const setAll = (on) => { for (const b of boxes) b.box.checked = on; update(); };
+      const node = el('fieldset', {}, el('legend', { textContent: title }),
+        el('div', { className: 'vct-toolbar' }, button('All', { className: 'vct-chip', onclick: () => setAll(true) }), button('None', { className: 'vct-chip', onclick: () => setAll(false) })),
+        ...boxes.map(({ it, box }) => el('label', {}, box, el('span', { textContent: it.name }), el('span', { className: 'vct-count', textContent: it.note }))));
+      node.addEventListener('change', () => update());
+      return { node, chosen: () => boxes.filter((b) => b.box.checked).map((b) => b.it.value) };
+    };
+    const pickEvents = picker('Events', events.filter((ev) => ev.roles).map((ev) => ({ value: ev, name: ev.name, note: ev.start, on: true })));
+    const pickRoles = picker('Roles', rows.map((row) => ({ value: row, name: row.name, note: row.group === 'Key roles' ? 'Key' : '', on: shown.has(row.key) })));
+    const update = () => {
+      const evs = pickEvents.chosen();
+      const count = pickRoles.chosen().reduce((n, row) => n + evs.filter((ev) => row.cells[ev.id]?.express).length, 0);
+      get.disabled = !count;
+      status.textContent = count ? plural(count, 'link') : 'Select at least one event and one role.';
+    };
+
+    dialog.replaceChildren(
+      header(el('strong', { textContent: 'Express links' }), get, button('Back to table', { className: 'vct-chip', onclick: showTable }), status),
+      el('div', { className: 'vct-d-body' }, el('div', { className: 'vct-d-scroll vct-d-events vct-d-pick' }, pickEvents.node, pickRoles.node)));
+    update();
+
+    get.addEventListener('click', async () => {
+      const mine = ++turn;
+      const evs = pickEvents.chosen();
+      const picked = pickRoles.chosen();
+      get.disabled = true;
+      const say = busy();
+      say('Getting links…');
+      const links = await X.getLinks(evs, picked, {
+        onProgress: (done, total) => mine === turn && say(`Getting links… ${Math.round((done / total) * 100)}%`),
+        stopped: () => mine !== turn,
+      });
+      if (mine === turn) showLinkTable(evs, picked, links);
+    });
+  }
+
+  function showLinkTable(evs, rows, links) {
+    const status = el('span', { className: 'vct-count vct-d-status' });
+    status.setAttribute('role', 'status');
+    const offered = rows.reduce((n, row) => n + evs.filter((ev) => row.cells[ev.id]?.express).length, 0);
+    const missing = offered - links.size;
+    status.textContent = plural(links.size, 'link') + (missing ? ` · ${missing} couldn’t load, go back and try again` : '');
+    const copy = async (content, done) => {
+      status.textContent = await X.copy(content) ? done : 'Couldn’t copy. Click in this window and try again.';
+    };
+    const cell = (ev, row) => {
+      const url = links.get(X.linkKey(ev, row));
+      if (!url) return el('td', { className: 'vct-d-none', textContent: '–', title: row.cells[ev.id]?.express ? 'Couldn’t load this link' : 'VMS has no express link for this role here' });
+      const b = button('Copy link', { className: 'vct-d-copy', onclick: () => copy({ text: url }, `Copied: ${row.name} at ${ev.name}`) });
+      b.setAttribute('aria-label', `Copy link: ${row.name} at ${ev.name}`);
+      return el('td', {}, b);
+    };
+    const grid = el('table', {},
+      el('thead', {}, el('tr', {}, el('th', { textContent: 'Role', scope: 'col' }), ...evs.map((ev) => {
+        const th = el('th', { scope: 'col', title: ev.name }, el('span', { className: 'vct-d-clamp', textContent: ev.name }), el('span', { className: 'vct-d-sub', textContent: ev.start }));
+        return th;
+      }))),
+      el('tbody', {}, ...rows.map((row) => el('tr', {}, rowHead(row.name), ...evs.map((ev) => cell(ev, row))))));
+    dialog.oncancel = (e) => { e.preventDefault(); showLinks(); };
+    dialog.replaceChildren(
+      header(el('strong', { textContent: 'Express links' }),
+        button('Copy as table', { className: 'vct-chip vct-d-primary', title: 'Roles by events, to paste into a spreadsheet', onclick: () => copy(X.asTable(evs, rows, links), 'Copied. Paste into a spreadsheet.') }),
+        button('Copy as list', { className: 'vct-chip vct-d-primary', title: 'Links grouped by event, to paste into an email or document', onclick: () => copy(X.asList(evs, rows, links), 'Copied. Paste into an email or document.') }),
+        button('Change selection', { className: 'vct-chip', onclick: showLinks }),
+        button('Back to table', { className: 'vct-chip', onclick: showTable }), status),
+      el('div', { className: 'vct-d-body' }, el('div', { className: 'vct-d-scroll', tabIndex: 0 }, grid)));
   }
 
   // ---------------------------------------------------------------- group editor

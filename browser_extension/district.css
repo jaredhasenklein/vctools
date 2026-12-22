@@ -31,32 +31,64 @@ html.vct-f-districtView:not(.vct-f-topBar) #vct-district-entry { display: flex; 
 #vct-district .vct-d-primary { background: #1c64b4; border-color: #1c64b4; color: #fff; }
 #vct-district .vct-d-danger { color: #a61b1b; border-color: #d9a5a5; }
 #vct-district .vct-chip:disabled { opacity: 0.5; cursor: default; }
-#vct-district .vct-d-scroll { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid #e3e6ea; }
+#vct-district .vct-d-body { position: relative; flex: 1; min-height: 0; border-top: 1px solid #e3e6ea; }
+#vct-district .vct-d-scroll { height: 100%; box-sizing: border-box; overflow: auto; }
 
-/* Header row, role names, and totals stay in view while the rest scrolls. */
-#vct-district table { border-collapse: separate; border-spacing: 0; }
-#vct-district th, #vct-district td { padding: 6px 10px; border-bottom: 1px solid #eef1f4; background: #fff; text-align: left; vertical-align: top; font-weight: normal; }
-#vct-district thead th { position: sticky; top: 0; z-index: 2; min-width: 120px; max-width: 170px; background: #f2f4f7; border-bottom: 2px solid #d5dae1; font-weight: 700; font-size: 13px; vertical-align: bottom; }
-#vct-district thead a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: #1c64b4; }
-#vct-district tr > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 250px; max-width: 250px; box-sizing: border-box; border-right: 1px solid #d5dae1; }
+/* Loading: the grid stays put, grayed out, behind a spinner. */
+#vct-district .vct-d-busy { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(228, 231, 235, 0.72); }
+#vct-district .vct-d-busy-card { display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-radius: 10px; background: #fff; box-shadow: 0 8px 24px rgba(16, 42, 67, 0.2); font-weight: 700; }
+#vct-district .vct-d-spin { width: 22px; height: 22px; box-sizing: border-box; border: 3px solid #d5dae1; border-top-color: #1c64b4; border-radius: 50%; animation: vct-d-spin 0.8s linear infinite; }
+@keyframes vct-d-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #vct-district .vct-d-spin { animation-duration: 3s; } }
+
+/* Header row, role names, and totals stay in view while the rest scrolls. VMS colors table text gray, so set it here. */
+#vct-district table { border-collapse: separate; border-spacing: 0; font: 13px Arial, sans-serif; }
+#vct-district th, #vct-district td { height: 26px; box-sizing: border-box; padding: 3px 8px; border-bottom: 1px solid #e3e6ea; background: #fff; color: #1f2933; text-align: left; vertical-align: middle; font-weight: normal; line-height: 1.25; white-space: nowrap; }
+#vct-district thead th { position: sticky; top: 0; z-index: 2; min-width: 112px; max-width: 150px; padding: 6px 8px; background: #f2f4f7; border-bottom: 2px solid #d5dae1; font-weight: 700; font-size: 12px; vertical-align: bottom; white-space: normal; }
+#vct-district thead a, #vct-district .vct-d-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+#vct-district thead a { color: #1c64b4; }
+#vct-district tr > th:first-child { position: sticky; left: 0; z-index: 1; width: 170px; min-width: 170px; max-width: 170px; border-right: 1px solid #d5dae1; white-space: normal; }
 #vct-district thead tr > th:first-child { z-index: 3; }
-#vct-district tbody a { display: block; margin: -6px -10px; padding: 6px 10px; color: inherit; text-decoration: none; }
-#vct-district tbody a:hover { background: #eef3fa; text-decoration: none; }
-#vct-district .vct-d-main { display: block; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#vct-district .vct-d-sub { display: block; white-space: nowrap; font-size: 12px; font-weight: normal; color: #52606d; }
-#vct-district .vct-d-total { background: #f8f9fb; border-right: 1px solid #d5dae1; }
-#vct-district thead .vct-d-total { background: #e9edf2; }
-#vct-district .vct-d-short { box-shadow: inset 4px 0 0 var(--vct-notmet, #e69f00); background: #fff8e9; }
+#vct-district .vct-d-role { display: flex; align-items: center; gap: 6px; }
+#vct-district .vct-d-main { font-variant-numeric: tabular-nums; }
+#vct-district .vct-d-sub { font-size: 12px; font-weight: normal; color: #52606d; }
+#vct-district thead .vct-d-sub { display: block; }
+
+/* The link covers its whole cell, so hovering and clicking work anywhere in it. */
+#vct-district tbody td { position: relative; }
+#vct-district tbody td > a { display: flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
+#vct-district tbody td > a::after { content: ''; position: absolute; inset: 0; }
+#vct-district tbody td > a:focus-visible { outline: none; }
+#vct-district tbody td > a:focus-visible::after { outline: 2px solid #1c64b4; outline-offset: -2px; }
+
+#vct-district .vct-d-met { background: #e6f4ea; box-shadow: inset 4px 0 0 #2e8540; }
+#vct-district .vct-d-short { background: #fff4dc; box-shadow: inset 4px 0 0 #e69f00; }
+#vct-district td.vct-d-met, #vct-district td.vct-d-short, #vct-district td.vct-d-notarget { padding-left: 11px; }
 #vct-district .vct-d-short .vct-d-main { font-weight: 700; }
-#vct-district .vct-d-notarget .vct-d-main, #vct-district .vct-d-none { color: #7b8794; }
+#vct-district .vct-d-check { color: #1e6b32; font-weight: 700; }
+#vct-district td.vct-d-notarget, #vct-district .vct-d-none { color: #616e7c; }
+/* Hidden: smaller and gray, with a crossed-out eye. The color still says whether the target is met. */
+#vct-district .vct-d-hidden .vct-d-main { font-size: 11px; font-weight: normal; color: #52606d; }
+#vct-district .vct-d-hidden .vct-d-sub { font-size: 11px; }
+#vct-district .vct-d-eye { display: inline-flex; color: #52606d; }
+#vct-district tbody td:has(> a:hover) { background: #dbe8f8; }
+
+#vct-district .vct-d-need { border-right: 1px solid #d5dae1; background: #f8f9fb; }
+#vct-district thead th.vct-d-need { min-width: 76px; max-width: 76px; background: #e9edf2; }
 #vct-district .vct-d-group > * { background: #e9edf2; font-weight: 700; }
 #vct-district tfoot > tr > * { position: sticky; bottom: 0; background: #f2f4f7; border-top: 2px solid #d5dae1; font-weight: 700; }
 #vct-district tfoot tr > th:first-child { z-index: 3; }
-#vct-district .vct-d-star { margin: 0 6px 0 0; padding: 0; border: 0; background: none; color: #7b8794; font-size: 16px; line-height: 1; cursor: pointer; }
+#vct-district .vct-d-star { flex: none; margin: 0; padding: 0; border: 0; background: none; color: #7b8794; font-size: 15px; line-height: 1; cursor: pointer; }
 #vct-district .vct-d-star[aria-pressed="true"] { color: #e69f00; }
-#vct-district .vct-d-tag { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #eef1f4; color: #52606d; font-size: 11px; }
-#vct-district .vct-d-empty, #vct-district .vct-d-key { margin: 0; padding: 12px 16px; color: #52606d; position: sticky; left: 0; width: max-content; max-width: 90vw; }
+#vct-district .vct-d-tag { padding: 0 6px; border-radius: 999px; background: #eef1f4; color: #52606d; font-size: 11px; }
+#vct-district .vct-d-empty { margin: 0; padding: 12px 16px; color: #52606d; position: sticky; left: 0; width: max-content; }
+#vct-district .vct-d-key { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 7px 16px; border-top: 1px solid #e3e6ea; color: #52606d; font-size: 12px; }
+#vct-district .vct-d-key > span { display: inline-flex; align-items: center; gap: 5px; }
+#vct-district .vct-d-key i { width: 18px; height: 14px; }
+#vct-district .vct-d-copy { padding: 1px 8px; border: 1px solid #c3cad3; border-radius: 6px; background: #fff; color: #1c64b4; font: 12px Arial, sans-serif; cursor: pointer; }
+#vct-district .vct-d-copy:hover { background: #eef3fa; }
 
+#vct-district .vct-d-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-content: start; }
 #vct-district .vct-d-events { padding: 8px 16px 16px; }
 #vct-district fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 #vct-district legend { margin: 12px 0 4px; padding: 0; border: 0; font: 700 14px Arial, sans-serif; color: #1f2933; }

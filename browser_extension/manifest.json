@@ -21,6 +21,7 @@
       "js": [
         "settings.js",
         "vms-common.js",
+        "express-links.js",
         "district.js",
         "vms-enhance.js"
       ],
