@@ -521,6 +521,32 @@ html.vct-f-topBar #vct-event-bar .vct-sep { display: none !important; }
   #vct-search-slot #SearchTextBox { width: 150px; }
 }
 
+/* Event switcher: the plain event name, or the same name as a menu */
+.vct-switch { display: none; }
+html.vct-f-eventSwitcher .vct-switch-plain { display: none !important; }
+html.vct-f-eventSwitcher .vct-switch { display: block; }
+#vct-topbar .vct-switch-wrap { display: flex; min-width: 0; }
+#vct-topbar .vct-switch { min-width: 0; }
+#vct-topbar .vct-switch > summary { max-width: 100%; box-sizing: border-box; padding: 2px 6px; margin-left: -6px; color: inherit; }
+#vct-topbar .vct-crumbs > .vct-switch-wrap .vct-switch > summary { margin-left: 0; max-width: 300px; }
+#vct-topbar .vct-switch .vct-caret { color: #52606d; font-size: 11px; flex: none; }
+#vct-topbar .vct-switch-panel { left: 0; right: auto; width: min(480px, 90vw); box-sizing: border-box; font-size: 14px; }
+#vct-topbar .vct-switch-panel [hidden] { display: none !important; }
+#vct-topbar .vct-switch-panel .vct-input { width: 100%; box-sizing: border-box; margin: 4px 0; }
+.vct-switch-status { padding: 2px 10px; }
+.vct-switch-status:empty { display: none; }
+.vct-switch-list { max-height: min(420px, 60vh); overflow-y: auto; overscroll-behavior: contain; }
+.vct-switch-group { position: sticky; top: 0; padding: 6px 10px; background: #fff; font: 700 12px Arial, sans-serif; color: #52606d; }
+#vct-topbar .vct-switch-list > a { display: flex; align-items: baseline; gap: 12px; padding: 7px 10px; border-radius: 6px; line-height: 1.3; }
+#vct-topbar .vct-switch-list > a:hover, #vct-topbar .vct-switch-list > a:focus-visible { background: #eef3fa; }
+#vct-topbar .vct-switch-list > a[aria-current] { font-weight: 700; color: #1c64b4; }
+.vct-switch-name { flex: 1; min-width: 0; }
+.vct-switch-list .vct-pin-date { flex: none; font-weight: normal; }
+.vct-menu-list > .vct-switch-main { border-bottom: 1px solid #eef1f4; border-radius: 6px 6px 0 0; }
+.vct-menu-list > .vct-switch-toggle { margin-top: 4px; font-weight: 600; color: #1c64b4 !important; }
+#vct-note { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: #fff8e6; border-bottom: 1px solid #f0dfae; font: 14px Arial, sans-serif; color: #1f2933; }
+#vct-note .vct-close { margin-left: auto; border: 0; background: none; font-size: 18px; cursor: pointer; }
+
 /* Dashboard program links: in the top bar, or under the search box when the bar is off. */
 #vct-dash-jump { display: none; }
 html.vct-f-dashJump:not(.vct-f-topBar) #vct-dash-jump { display: flex; }

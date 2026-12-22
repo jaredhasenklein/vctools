@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — VC Tools Integration
 
-> Last Updated: 2026-12-02 (1.4 submitted for review)
+> Last Updated: 2026-12-22 (1.5 prepared)
 > Not packaged with the extension. Copy fields from here into the Chrome Web Store Developer Dashboard.
 
 ## Store Listing
@@ -23,6 +23,7 @@ Reports
 
 Getting around VMS
 - A slim top bar that shows where you are: the event name and dates, its tabs, and jump links for the page you're on, plus volunteer search, Help, and Account.
+- Switch events from the event name in the top bar: your pinned events first, or search them all. You stay on the same role or report.
 - Dashboard: search your events, jump to a program, and pin the events you use most.
 - Event page: filter roles to those that need volunteers, have applicants, or are Key roles, hide hidden roles, and see progress toward each target. All Reports becomes a grid of cards with icons.
 - Role page: previous and next role links, the role target and "Allow volunteers to apply" in quick menus, and clearer action buttons, with the two Hide buttons marked as risky.
@@ -46,6 +47,9 @@ Reports go straight from your VMS tab to your VC Tools tab and are deleted as so
 VC Tools is a volunteer project and is not affiliated with or endorsed by FIRST. Questions or ideas: https://github.com/jaredhasenklein/vctools/issues
 
 What's new
+
+v1.5
+- The event name in the top bar is now a menu for switching events, with your pinned events first and a search across all of them
 
 v1.4
 - New toolbar menu: turn each feature on or off by category, with advanced options for each one. Replaces the style button in the top right
@@ -103,7 +107,7 @@ Use a test event or blur volunteer names and emails. Screenshots must not show r
 |------------|------|---------------|
 | storage | permissions | Holds the report the user chose to send, between the moment they click "Open in VC Tools" on the VMS tab and the moment the VC Tools tab opens and reads it. Deleted immediately after. Also saves the user's settings from the toolbar menu (feature switches, two colors) and the events they pinned (event ID, name, start date) in chrome.storage.sync. No volunteer data is stored. |
 | clipboardWrite | permissions | "Open in Google Sheets" copies the report to the clipboard so the user can paste it into the new sheet. Write only; the extension never reads the clipboard. |
-| https://my.firstinspires.org/VMS/* | content script match | Adds the "Open in VC Tools" and "Open in Google Sheets" buttons to VMS report pages, marks reports that have a tool on the event page, and applies the optional usability features. On role pages it reads the event page the user already has access to, for role names and IDs only, to build previous / next role links. Requests the report export from the page the user is on, the same request VMS's own Export button makes. |
+| https://my.firstinspires.org/VMS/* | content script match | Adds the "Open in VC Tools" and "Open in Google Sheets" buttons to VMS report pages, marks reports that have a tool on the event page, and applies the optional usability features. On role pages it reads the event page the user already has access to, for role names and IDs only, to build previous / next role links and to check that a role exists before switching events. For the event switcher it reads the user's own VMS dashboard, for event names, IDs, and dates only, and keeps that list in the tab's session storage. Requests the report export from the page the user is on, the same request VMS's own Export button makes. |
 | https://volunteer.systems/* | content script match | Puts the report the user just sent into the VC Tools page's file upload so it loads automatically. |
 | https://docs.google.com/spreadsheets/* | content script match | Shows a short "click A1 and paste" tip in the new Google Sheet after "Open in Google Sheets". Reads nothing from the sheet. |
 
@@ -150,6 +154,7 @@ The Chrome Web Store requires disclosing data the extension handles even when it
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 1.5 | | Event switcher: the event name in the top bar opens a menu of pinned events, or all events with search. Keeps the role or report. | Not yet submitted |
 | 1.4 | 2026-12-02 | Toolbar menu with a switch for every feature, saved with Chrome sync (replaces the floating style button). Customizable, colorblind-safe daily target colors with ✓ / ✗ marks. Loading indicator. Dashboard search and pinned events. Event page jump bar, progress bars, and filters. Clearer role page buttons and tabs, previous / next role links. Person page sticky tabs. Report sort, filter, and row count. | Submitted for review |
 | 1.3 | 2026-10-21 | Open in VC Tools on every report (others open on the home page). Reports keep accented names and symbols. Google Sheets keeps commas, quotes, and line breaks in one cell. Removed broad firstinspires.org access and an unused background script. Correct icon sizes. | Published |
 | 1.2 | | Previous store version | Superseded |

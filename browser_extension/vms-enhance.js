@@ -3,8 +3,9 @@
 // switch off in the menu takes effect right away without reloading.
 //
 // Privacy: this script never reads, stores, or sends volunteer data. On pages that list
-// people it touches only structure (tabs, buttons, headers). The one page it fetches is
-// the event page, to read role names and IDs for the previous/next role links.
+// people it touches only structure (tabs, buttons, headers). It fetches two pages: an event
+// page, for role names and IDs (previous/next role links, and checking a role exists before
+// switching events), and the user's own dashboard, for event names, IDs, and dates.
 
 (async function () {
   if (window.__vctEnhance) return;
@@ -60,11 +61,12 @@
     const page = root.classList.contains('vct-p-dash') ? 'dash' : PAGE;
     const run = (fn) => { try { fn(); } catch (e) { console.warn('VC Tools:', fn.name, e); } };
     run(topBar);
+    run(roleMissingNote);
     run(markDailyTargets);
     run(addBackToEvent);
     run(resourcesCard);
     run(vctBadge);
-    if (page === 'dash') { run(dashSearch); run(dashPins); run(dashJump); }
+    if (page === 'dash') { run(rememberEvents); run(dashSearch); run(dashPins); run(dashJump); }
     if (page === 'event') { run(eventBar); run(eventProgress); run(reportCards); }
     if (page === 'role') { run(roleButtons); run(roleTabs); run(loadRoleNav); }
     if (page === 'person') { run(personPage); run(scrollToPersonTabs); }
@@ -224,7 +226,10 @@
     const home = el('a', { className: 'vct-home', href: '/VMS/Default.aspx', title: 'My Dashboard' }, icon('dash'), el('span', { textContent: 'VMS' }));
     const crumbs = el('div', { className: 'vct-crumbs' });
     const trail = [...document.querySelectorAll('.breadcrumbs a')].filter((a) => !/default\.aspx$|\/vms\/?$/i.test(a.pathname));
-    for (const a of trail) crumbs.append(el('span', { className: 'vct-crumb-sep', textContent: '›' }), el('a', { href: a.href, textContent: a.textContent.trim(), title: a.textContent.trim() }));
+    for (const a of trail) {
+      const link = el('a', { href: a.href, textContent: a.textContent.trim(), title: a.textContent.trim() });
+      crumbs.append(el('span', { className: 'vct-crumb-sep', textContent: '›' }), a === eventLink() ? withSwitcher(link, a.textContent.trim(), a.href) : link);
+    }
     const title = document.querySelector('.pageTitle h1, h1');
     if (page !== 'dash' && title) {
       crumbs.append(el('span', { className: 'vct-crumb-sep', textContent: '›' }), el('span', { className: 'vct-crumb-here' }, icon(page), title.textContent.trim()));
@@ -255,8 +260,9 @@
     const eventHead = (href) => {
       const meta = [...info.parentElement.querySelectorAll('span')].map((x) => x.textContent.trim()).filter(Boolean);
       const name = info.textContent.trim();
+      const plain = href ? el('a', { className: 'vct-event-name', href, textContent: name, title: `Back to ${name}` }) : el('span', { className: 'vct-event-name', textContent: name, title: name });
       return el('span', { className: 'vct-event-head' },
-        href ? el('a', { className: 'vct-event-name', href, textContent: name, title: `Back to ${name}` }) : el('span', { className: 'vct-event-name', textContent: name, title: name }),
+        withSwitcher(plain, name, href),
         el('span', { className: 'vct-event-meta', textContent: meta.join('  ·  ') }));
     };
     const sep = () => el('span', { className: 'vct-crumb-sep', textContent: '›' });
@@ -280,7 +286,11 @@
       // The volunteer's name is copied as a node, never read as text.
       const nameNode = info.cloneNode(true);
       nameNode.className = 'vct-event-name';
-      crumbs.replaceChildren(sep(), el('span', { className: 'vct-event-head' }, nameNode, el('span', { className: 'vct-event-meta' }, 'Volunteer Details')));
+      // VMS shows no event link when the page was opened outside an event; the menu still offers events to go to.
+      const from = eventLink();
+      const fromName = from?.textContent.trim();
+      const plain = from ? el('a', { href: from.href, textContent: fromName, title: fromName }) : el('span');
+      crumbs.replaceChildren(sep(), withSwitcher(plain, fromName || 'Go to event', from?.href), sep(), el('span', { className: 'vct-event-head' }, nameNode, el('span', { className: 'vct-event-meta' }, 'Volunteer Details')));
       const sub = el('div', { className: 'vct-bar-sub' });
       for (const t of document.querySelectorAll('.tabContainer > .nav-tabs > li > a')) {
         const b = button(t.textContent.trim(), { className: 'vct-subtab' });
@@ -344,6 +354,178 @@
     const setHeight = () => root.style.setProperty('--vct-bar-h', `${bar.offsetHeight}px`);
     if (window.ResizeObserver) new ResizeObserver(setHeight).observe(bar);
     setHeight();
+  }
+
+  // ---------------------------------------------------------------- event switcher
+  /** Name of this page's event ID parameter: reports use EventID, other pages ID. VMS ignores case. */
+  function eventParam(url) {
+    const want = PAGE === 'report' ? 'eventid' : 'id';
+    return [...url.searchParams.keys()].find((k) => k.toLowerCase() === want);
+  }
+
+  /** This page for another event: same role or report. A volunteer page goes to the event itself. */
+  function switchUrl(id) {
+    const url = new URL(location.href);
+    const param = eventParam(url);
+    if (PAGE === 'person' || !param) return eventUrl(id);
+    url.searchParams.set(param, id);
+    url.hash = '';
+    return url.href;
+  }
+
+  /** The plain event name and the menu version together; CSS shows one, so the menu switch applies live. */
+  function withSwitcher(plain, name, mainHref) {
+    plain.classList.add('vct-switch-plain');
+    return el('span', { className: 'vct-switch-wrap' }, plain, eventSwitcher(name, mainHref));
+  }
+
+  function eventSwitcher(name, mainHref) {
+    const here = new URL(location.href);
+    const currentId = here.searchParams.get(eventParam(here));
+    const d = el('details', { className: 'vct-menu vct-switch' });
+    const sum = el('summary', { title: `${name}: switch event` }, el('span', { className: 'vct-event-name', textContent: name }), el('span', { className: 'vct-caret', textContent: '▾' }));
+    const panel = el('div', { className: 'vct-menu-list vct-switch-panel' });
+    d.append(sum, panel);
+
+    const status = el('div', { className: 'vct-count vct-switch-status' });
+    status.setAttribute('role', 'status');
+    const search = el('input', { type: 'search', className: 'vct-input', placeholder: 'Search all events' });
+    search.setAttribute('aria-label', 'Search all events');
+    search.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); }); // would submit VMS's form
+    const list = el('div', { className: 'vct-switch-list' });
+    const toggle = button('', { className: 'vct-switch-toggle' });
+    let showAll = false;
+    let opened = 0; // ignores a slow list that arrives after the menu changed
+
+    const item = (ev) => {
+      const a = el('a', { href: switchUrl(ev.id), title: ev.name }, el('span', { className: 'vct-switch-name', textContent: ev.name }), el('span', { className: 'vct-pin-date', textContent: ev.start }));
+      if (ev.id === currentId) a.setAttribute('aria-current', 'true');
+      a.addEventListener('click', (e) => {
+        if (PAGE !== 'role' || e.metaKey || e.ctrlKey || e.shiftKey || ev.id === currentId) return;
+        e.preventDefault();
+        status.textContent = 'Opening…';
+        openRoleAt(ev.id, a.href);
+      });
+      return a;
+    };
+
+    async function render() {
+      const turn = ++opened;
+      const pins = Object.entries(settings.pins).map(([id, p]) => ({ id, ...p }));
+      const all = showAll || !pins.length;
+      search.hidden = !all;
+      search.value = '';
+      toggle.hidden = !pins.length;
+      toggle.textContent = all ? '★ Show pinned events' : 'Show all events';
+      status.textContent = '';
+      list.replaceChildren();
+      if (!all) {
+        list.append(el('div', { className: 'vct-switch-group', textContent: '★ Pinned events' }), ...pins.map(item));
+        return;
+      }
+      status.textContent = 'Loading your events…';
+      const groups = await allEvents();
+      if (turn !== opened) return;
+      if (!groups) {
+        status.textContent = 'Couldn’t load your events. Open My Dashboard to choose one.';
+        return;
+      }
+      // The program of the event on screen first; other programs keep the dashboard's order.
+      const isHere = (g) => g.events.some((ev) => ev.id === currentId);
+      const rows = [...groups].sort((a, b) => isHere(b) - isHere(a)).map((g) => {
+        const head = el('div', { className: 'vct-switch-group', textContent: g.program });
+        const links = g.events.map((ev) => ({ a: item(ev), text: ev.name.toLowerCase() }));
+        list.append(head, ...links.map((l) => l.a));
+        return { head, links };
+      });
+      const total = rows.reduce((n, g) => n + g.links.length, 0);
+      search.oninput = () => {
+        const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+        let shown = 0;
+        for (const { head, links } of rows) {
+          let inGroup = 0;
+          for (const { a, text } of links) {
+            a.hidden = !words.every((w) => text.includes(w));
+            if (!a.hidden) inGroup++;
+          }
+          head.hidden = !inGroup;
+          shown += inGroup;
+        }
+        status.textContent = words.length ? `${shown} of ${total} events` : `${total} events`;
+      };
+      search.oninput();
+      search.focus();
+    }
+
+    toggle.addEventListener('click', () => { showAll = !showAll; render(); });
+    d.addEventListener('toggle', () => {
+      if (d.open) { showAll = false; render(); } else opened++;
+    });
+    d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && d.open) { d.open = false; sum.focus(); } });
+    document.addEventListener('click', (e) => { if (!d.contains(e.target)) d.open = false; });
+
+    if (mainHref) panel.append(el('a', { className: 'vct-switch-main', href: mainHref, textContent: '← Back to this event’s main page' }));
+    panel.append(search, status, list, toggle);
+    return d;
+  }
+
+  /** VMS shows an error page for a role the event doesn't have, so go to the event's main page instead. */
+  async function openRoleAt(eventId, roleUrl) {
+    const roleId = new URL(roleUrl).searchParams.get('RoleID');
+    const roles = await eventRoles(eventId);
+    if (roles?.length && !roles.some((r) => r.id === roleId)) {
+      const roleName = document.querySelector('.pageTitle h1, h1')?.textContent.trim() || 'That role';
+      try { sessionStorage.setItem('vct-role-missing', JSON.stringify({ eventId, roleName })); } catch { /* ignore */ }
+      location.assign(eventUrl(eventId));
+    } else {
+      location.assign(roleUrl);
+    }
+  }
+  function roleMissingNote() {
+    if (PAGE !== 'event') return;
+    let note = null;
+    try { note = JSON.parse(sessionStorage.getItem('vct-role-missing') || 'null'); sessionStorage.removeItem('vct-role-missing'); } catch { /* ignore */ }
+    if (!note || note.eventId !== new URL(location.href).searchParams.get('ID')) return;
+    const box = el('div', { id: 'vct-note', textContent: `This event doesn’t have the role “${note.roleName}”, so here is its main page. ` });
+    box.setAttribute('role', 'status');
+    box.append(button('×', { className: 'vct-close', title: 'Close', onclick: () => box.remove() }));
+    const bar = document.getElementById('vct-topbar');
+    if (bar) bar.after(box);
+    else document.body.prepend(box);
+  }
+
+  const EVENTS_KEY = 'vct-events';
+  /** The dashboard's events as [{ program, events: [{ id, name, start }] }]. Reads no other columns. */
+  function readEvents(doc) {
+    return [...doc.querySelectorAll('table[id^="EventsTable"]')].map((t) => {
+      const startCol = colIndex(t, 'Start Date');
+      const header = doc.getElementById(t.id.replace('EventsTable', 'groupHeader'));
+      const events = [...(t.tBodies[0]?.rows || [])].map((r) => {
+        const a = r.cells[0]?.querySelector('a');
+        return { id: eventIdFrom(a), name: (a?.textContent || '').replace(/\s+/g, ' ').trim(), start: startCol >= 0 ? r.cells[startCol]?.textContent.trim() || '' : '' };
+      }).filter((ev) => ev.id);
+      return { program: header?.querySelector('a.grouping')?.textContent.replace(/\s+/g, ' ').trim() || 'Events', events };
+    }).filter((g) => g.events.length);
+  }
+  function cacheEvents(groups) {
+    try { sessionStorage.setItem(EVENTS_KEY, JSON.stringify({ at: Date.now(), groups })); } catch { /* ignore */ }
+  }
+  /** On the dashboard, keep the list so the switcher doesn't have to load that large page again. */
+  function rememberEvents() {
+    const groups = readEvents(document);
+    if (groups.length) cacheEvents(groups);
+  }
+  /** Every event on the user's dashboard, or null if it can't be read. Kept in this tab for an hour. */
+  async function allEvents() {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(EVENTS_KEY) || 'null');
+      if (cached && Date.now() - cached.at < 60 * 60 * 1000) return cached.groups;
+    } catch { /* storage unavailable */ }
+    const doc = await fetchPage(new URL('/VMS/Default.aspx', location.origin));
+    const groups = doc ? readEvents(doc) : [];
+    if (!groups.length) return null;
+    cacheEvents(groups);
+    return groups;
   }
 
   /**
@@ -616,6 +798,11 @@
     update();
   }
 
+  function eventUrl(id) {
+    const url = new URL('/VMS/Events/EventDetails.aspx', location.origin);
+    url.searchParams.set('ID', id);
+    return url.href;
+  }
   function eventIdFrom(a) {
     return a ? new URL(a.href, location.href).searchParams.get('ID') : null;
   }
@@ -659,9 +846,7 @@
     if (!pins.length) return;
     const list = el('ul');
     for (const [id, p] of pins) {
-      const url = new URL('/VMS/Events/EventDetails.aspx', location.origin);
-      url.searchParams.set('ID', id);
-      list.append(el('li', {}, el('a', { href: url.href, textContent: p.name }), el('span', { className: 'vct-pin-date', textContent: p.start })));
+      list.append(el('li', {}, el('a', { href: eventUrl(id), textContent: p.name }), el('span', { className: 'vct-pin-date', textContent: p.start })));
     }
     box.append(el('h3', { textContent: '★ Pinned events' }), list);
   }
@@ -762,6 +947,36 @@
     new MutationObserver(update).observe(document.getElementById('applicantTabs') || document.body, { subtree: true, characterData: true, childList: true });
   }
 
+  /** A VMS page the user can already open, parsed; null when offline or VMS has a hiccup. */
+  async function fetchPage(url) {
+    try {
+      const res = await fetch(url, { credentials: 'include' });
+      return res.ok ? new DOMParser().parseFromString(await res.text(), 'text/html') : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** An event's roles as [{ id, name }] in the order its page lists them, or null. Kept in this tab for 10 minutes. */
+  async function eventRoles(eventId) {
+    const key = `vct-roles-${eventId}`;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached.roles;
+    } catch { /* storage unavailable */ }
+    const doc = await fetchPage(eventUrl(eventId));
+    if (!doc) return null;
+    // Role names and IDs only.
+    // VMS sorts each table by role name in the browser, so match that order: Key roles A to Z, then Non-key.
+    const roles = [...doc.querySelectorAll('#CurrentEvents table.EventRoleTable')].flatMap((t) =>
+      [...t.querySelectorAll('tbody tr td:first-child a')]
+        .map((a) => ({ id: new URL(a.getAttribute('href'), location.href).searchParams.get('RoleID'), name: a.textContent.trim() }))
+        .filter((r) => r.id)
+        .sort((x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' })));
+    try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), roles })); } catch { /* ignore */ }
+    return roles;
+  }
+
   let roleNavLoading = false;
   async function loadRoleNav() {
     if (PAGE !== 'role' || !settings.features.rolePrevNext || roleNavLoading) return;
@@ -776,33 +991,8 @@
     if (slot) slot.append(nav);
     else title.after(nav);
 
-    const key = `vct-roles-${eventId}`;
-    let roles;
-    try {
-      const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
-      if (cached && Date.now() - cached.at < 10 * 60 * 1000) roles = cached.roles;
-    } catch { /* storage unavailable */ }
-    if (!roles) {
-      const url = new URL('/VMS/Events/EventDetails.aspx', location.origin);
-      url.searchParams.set('ID', eventId);
-      let html;
-      try {
-        const res = await fetch(url, { credentials: 'include' });
-        if (!res.ok) return;
-        html = await res.text();
-      } catch {
-        return; // offline or VMS hiccup: just no prev/next links
-      }
-      const doc = new DOMParser().parseFromString(html, 'text/html');
-      // Role names and IDs only, in the order the event page lists them.
-      // VMS sorts each table by role name in the browser, so match that order: Key roles A to Z, then Non-key.
-      roles = [...doc.querySelectorAll('#CurrentEvents table.EventRoleTable')].flatMap((t) =>
-        [...t.querySelectorAll('tbody tr td:first-child a')]
-          .map((a) => ({ id: new URL(a.getAttribute('href'), location.href).searchParams.get('RoleID'), name: a.textContent.trim() }))
-          .filter((r) => r.id)
-          .sort((x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' })));
-      try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), roles })); } catch { /* ignore */ }
-    }
+    const roles = await eventRoles(eventId);
+    if (!roles) return;
     const i = roles.findIndex((r) => r.id === roleId);
     if (i < 0) return;
     const link = (r, label) => {
