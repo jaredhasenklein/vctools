@@ -16,7 +16,7 @@ It also makes VMS easier to use, with every change switchable from the extension
 - **Person page:** sticky tabs and a jump link, a readable legend.
 - **Reports:** matching toolbar buttons, sort, filter, row count, and a header that stays visible.
 
-Settings, pinned and grouped events (event ID, name, start date), and favorite roles are saved with Chrome sync. The page features never read or store volunteer details.
+Settings, pinned and grouped events (event ID, name, start date), and favorite roles are saved with Chrome sync. Combined reports hold report rows in memory until they are exported or the screen closes; no other page feature reads or stores volunteer details.
 
 It also marks reports that have a VC Tools tool with ✨.
 

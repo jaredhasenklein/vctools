@@ -137,7 +137,7 @@ The Chrome Web Store requires disclosing data the extension handles even when it
 |-----------|-----------|------------------------|-----|
 | Personally identifiable information | ✅ Yes | No | VMS report contents (volunteer names, emails, phones, addresses) passed from the VMS tab to VC Tools or the clipboard at the user's request |
 | Website content | ✅ Yes | No | The VMS report export itself |
-| Health information | No | | Not handled. Reports can include self-reported dietary or accommodation notes, but the extension only passes the report through and never reads or uses those fields. |
+| Health information | No | | Not handled. Reports can include self-reported dietary or accommodation notes, but the extension only passes reports through, or joins their rows for a combined report, and never looks at or uses those fields. |
 | Financial and payment information | No | | |
 | Authentication information | No | | |
 | Personal communications | No | | |
