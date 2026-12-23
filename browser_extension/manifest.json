@@ -20,10 +20,16 @@
       ],
       "js": [
         "settings.js",
+        "vms-common.js",
+        "express-links.js",
+        "bulk-edit.js",
+        "combined-report.js",
+        "multi-event.js",
         "vms-enhance.js"
       ],
       "css": [
-        "vms-enhance.css"
+        "vms-enhance.css",
+        "multi-event.css"
       ],
       "run_at": "document_start"
     },

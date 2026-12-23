@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 const SETTINGS = readFileSync('browser_extension/settings.js', 'utf8');
+const COMMON = readFileSync('browser_extension/vms-common.js', 'utf8');
 const ENHANCE = readFileSync('browser_extension/vms-enhance.js', 'utf8');
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
@@ -24,6 +25,7 @@ beforeEach(() => {
     },
   };
   window.eval(SETTINGS);
+  window.eval(COMMON);
 });
 
 async function loadPage(path, html, saved = {}) {
@@ -381,6 +383,18 @@ describe('event switcher', () => {
     assigned = 2;
     await reopen();
     expect(links(d).map((a) => a.title)).toEqual(['Queuer']);
+  });
+
+  it('keeps Custom=1 on links to custom roles, and drops it for the rest', async () => {
+    const row = (q, name) => `<tr><td><a href="/VMS/Roles/RoleScheduling.aspx?ID=5&${q}">${name}</a></td><td>2</td><td>0</td></tr>`;
+    globalThis.fetch = window.fetch = async () => ({ ok: true, text: async () => `<div id="CurrentEvents"><table class="EventRoleTable"><thead><tr><th>Event Role</th><th>Role Target</th><th>Total Volunteer Assignments</th></tr></thead><tbody>${row('RoleID=39', 'Referee')}${row('RoleID=39&Custom=1', 'Snack Captain')}</tbody></table></div>` });
+    await loadPage('/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=39&Custom=1', page('Snack Captain'));
+    await settle(); await settle();
+    expect([...document.querySelectorAll('#vct-role-nav a')].map(at)).toEqual(['/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=39']);
+    const d = document.querySelector('.vct-switch-role .vct-switch');
+    d.open = true; d.dispatchEvent(new Event('toggle')); await settle(); await settle(); await settle();
+    expect(links(d).map(at)).toEqual(['/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=39', '/VMS/Roles/RoleScheduling.aspx?ID=5&RoleID=39&Custom=1']);
+    expect(links(d).map((a) => a.getAttribute('aria-current'))).toEqual([null, 'true']);
   });
 
   it('explains on the event page when the role was missing there', async () => {

@@ -103,7 +103,7 @@
     await saveColors();
   });
   $('reset-all').addEventListener('click', async () => {
-    // Keeps pinned events; resets switches, colors, and the resources card.
+    // Keeps pinned events, event groups, and favorite roles; resets switches, colors, and the resources card.
     await S.save({ features: S.DEFAULTS.features, colorMode: S.DEFAULTS.colorMode, colors: S.DEFAULTS.colors, resourcesDismissed: false });
     location.reload();
   });

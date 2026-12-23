@@ -3,15 +3,15 @@
 // switch off in the menu takes effect right away without reloading.
 //
 // Privacy: this script never reads, stores, or sends volunteer data. On pages that list
-// people it touches only structure (tabs, buttons, headers). It fetches two pages: an event
-// page, for role names, IDs, and counts (the role menu, previous/next links, and checking a role exists before
-// switching events), and the user's own dashboard, for event names, IDs, and dates.
+// people it touches only structure (tabs, buttons, headers). The VMS pages it fetches, and what
+// it reads from them, are in vms-common.js.
 
 (async function () {
   if (window.__vctEnhance) return;
   window.__vctEnhance = true;
 
   const S = globalThis.VCT_SETTINGS;
+  const { el, button, colIndex, num, eventUrl, eventIdFrom, roleUrl, roleFrom, roleKey, eventRoles, rememberEvents, allEvents } = globalThis.VCT_COMMON;
   const root = document.documentElement;
   const path = location.pathname.toLowerCase();
   const PAGE =
@@ -66,6 +66,7 @@
     run(addBackToEvent);
     run(resourcesCard);
     run(vctBadge);
+    run(multiEventEntry);
     if (page === 'dash') { run(rememberEvents); run(dashSearch); run(dashPins); run(dashJump); }
     if (page === 'event') { run(eventBar); run(eventProgress); run(reportCards); }
     if (page === 'role') { run(roleButtons); run(roleTabs); run(loadRoleNav); }
@@ -74,26 +75,6 @@
     if (page === 'report') run(reportTools);
   }
 
-  // ---------------------------------------------------------------- helpers
-  function el(tag, props = {}, ...kids) {
-    const n = Object.assign(document.createElement(tag), props);
-    for (const k of kids) n.append(k);
-    return n;
-  }
-  /** A button that never submits VMS's form (every VMS page is one big form). */
-  function button(text, props = {}) {
-    return el('button', { type: 'button', textContent: text, ...props });
-  }
-  const norm = (s) => (s || '').replace(/\s+/g, '').toLowerCase();
-  /** Column index by header text, so a reordered or renamed-elsewhere table still works. */
-  function colIndex(table, name) {
-    const heads = [...table.querySelectorAll('thead th')];
-    return heads.findIndex((th) => norm(th.textContent) === norm(name));
-  }
-  const num = (td) => {
-    const n = parseInt((td?.textContent || '').trim(), 10);
-    return Number.isNaN(n) ? 0 : n;
-  };
 
   // ---------------------------------------------------------------- loading
   function setupLoading() {
@@ -132,6 +113,7 @@
     finder: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    grid: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 4v16M15 4v16M3 14.5h18"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3.5 2.8 3.5 6"/>',
     check: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 12l3 3 5-6"/>',
     food: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 6 0 8v10"/>',
@@ -249,6 +231,8 @@
     const search = el('div', { id: 'vct-search-slot' });
 
     const right = el('div', { className: 'vct-right' }, search);
+    right.append(button('', { className: 'vct-iconlink vct-multi-open', title: 'Multi-event view: compare roles across events', onclick: () => globalThis.VCT_MULTI_EVENT.open() }));
+    right.lastChild.append(icon('grid'), el('span', { className: 'vct-menu-label', textContent: 'Multi-event view' }));
     const finder = [...document.querySelectorAll('header a')].find((a) => /volunteerfinder/i.test(a.pathname));
     if (finder) right.append(el('a', { className: 'vct-iconlink', href: finder.href, title: 'Volunteer Finder' }, icon('finder'), el('span', { className: 'vct-menu-label', textContent: 'Finder' })));
     const menus = headerMenus();
@@ -482,7 +466,7 @@
     const currentId = here.searchParams.get(eventParam(here));
     const item = (ev) => {
       const href = switchUrl(ev.id);
-      return { href, name: ev.name, note: ev.start, current: ev.id === currentId, onPick: PAGE === 'role' ? () => openRoleAt(ev.id, href) : null };
+      return { href, name: ev.name, note: ev.start, current: ev.id === currentId, onPick: PAGE === 'role' ? () => openRoleAt(ev.id) : null };
     };
     return switcher({
       title: `Switch event (now ${name})`,
@@ -511,7 +495,8 @@
   function roleSwitcher(name) {
     const params = new URL(location.href).searchParams;
     const eventId = params.get('ID');
-    const roleId = params.get('RoleID');
+    const here = roleFrom(location.href);
+    const isHere = (r) => r.id === here.id && r.custom === here.custom;
     return switcher({
       title: `Switch role (now ${name})`,
       searchLabel: 'Search roles',
@@ -526,10 +511,7 @@
         const groups = [];
         for (const r of shownRoles) {
           if (groups.at(-1)?.title !== r.group) groups.push({ title: r.group, items: [] });
-          const url = new URL(location.href);
-          url.searchParams.set('RoleID', r.id);
-          url.hash = '';
-          groups.at(-1).items.push({ href: url.href, name: r.name, note: counted ? `${r.assigned} of ${r.target} assigned` : '', current: r.id === roleId });
+          groups.at(-1).items.push({ href: roleUrl(eventId, r), name: r.name, note: counted ? `${r.assigned} of ${r.target} assigned` : '', current: isHere(r) });
         }
         return {
           groups,
@@ -546,15 +528,16 @@
   }
 
   /** VMS shows an error page for a role the event doesn't have, so go to the event's main page instead. */
-  async function openRoleAt(eventId, roleUrl) {
-    const roleId = new URL(roleUrl).searchParams.get('RoleID');
+  async function openRoleAt(eventId) {
+    const name = document.querySelector('.pageTitle h1, h1')?.textContent.trim() || 'That role';
+    const here = { ...roleFrom(location.href), name };
     const roles = await eventRoles(eventId);
-    if (roles?.length && !roles.some((r) => r.id === roleId)) {
-      const roleName = document.querySelector('.pageTitle h1, h1')?.textContent.trim() || 'That role';
-      try { sessionStorage.setItem('vct-role-missing', JSON.stringify({ eventId, roleName })); } catch { /* ignore */ }
+    const match = roles?.find((r) => roleKey(r) === roleKey(here));
+    if (roles && !match) {
+      try { sessionStorage.setItem('vct-role-missing', JSON.stringify({ eventId, roleName: name })); } catch { /* ignore */ }
       location.assign(eventUrl(eventId));
     } else {
-      location.assign(roleUrl);
+      location.assign(roleUrl(eventId, match || here));
     }
   }
   function roleMissingNote() {
@@ -568,40 +551,6 @@
     const bar = document.getElementById('vct-topbar');
     if (bar) bar.after(box);
     else document.body.prepend(box);
-  }
-
-  const EVENTS_KEY = 'vct-events';
-  /** The dashboard's events as [{ program, events: [{ id, name, start }] }]. Reads no other columns. */
-  function readEvents(doc) {
-    return [...doc.querySelectorAll('table[id^="EventsTable"]')].map((t) => {
-      const startCol = colIndex(t, 'Start Date');
-      const header = doc.getElementById(t.id.replace('EventsTable', 'groupHeader'));
-      const events = [...(t.tBodies[0]?.rows || [])].map((r) => {
-        const a = r.cells[0]?.querySelector('a');
-        return { id: eventIdFrom(a), name: (a?.textContent || '').replace(/\s+/g, ' ').trim(), start: startCol >= 0 ? r.cells[startCol]?.textContent.trim() || '' : '' };
-      }).filter((ev) => ev.id);
-      return { program: header?.querySelector('a.grouping')?.textContent.replace(/\s+/g, ' ').trim() || 'Events', events };
-    }).filter((g) => g.events.length);
-  }
-  function cacheEvents(groups) {
-    try { sessionStorage.setItem(EVENTS_KEY, JSON.stringify({ at: Date.now(), groups })); } catch { /* ignore */ }
-  }
-  /** On the dashboard, keep the list so the switcher doesn't have to load that large page again. */
-  function rememberEvents() {
-    const groups = readEvents(document);
-    if (groups.length) cacheEvents(groups);
-  }
-  /** Every event on the user's dashboard, or null if it can't be read. Kept in this tab for an hour. */
-  async function allEvents() {
-    try {
-      const cached = JSON.parse(sessionStorage.getItem(EVENTS_KEY) || 'null');
-      if (cached && Date.now() - cached.at < 60 * 60 * 1000) return cached.groups;
-    } catch { /* storage unavailable */ }
-    const doc = await fetchPage(new URL('/VMS/Default.aspx', location.origin));
-    const groups = doc ? readEvents(doc) : [];
-    if (!groups.length) return null;
-    cacheEvents(groups);
-    return groups;
   }
 
   /**
@@ -739,6 +688,17 @@
     document.body.append(card);
   }
 
+  // ---------------------------------------------------------------- multi-event view
+  /** On the dashboard, and on event pages when the top bar (which has its own button) is off. */
+  function multiEventEntry() {
+    const page = currentPage();
+    const before = page === 'dash' ? dashContainer() : page === 'event' ? document.getElementById('groupHeader1') : null;
+    if (!before || document.getElementById('vct-multi-entry')) return;
+    before.before(el('div', { id: 'vct-multi-entry', className: 'vct-toolbar' },
+      button('Open multi-event view', { className: 'vct-chip', onclick: () => globalThis.VCT_MULTI_EVENT.open() }),
+      el('span', { className: 'vct-count', textContent: 'Compare roles across several events' })));
+  }
+
   // ---------------------------------------------------------------- VC Tools badge
   function vctBadge() {
     if (document.getElementById('vct-badge')) return;
@@ -872,15 +832,6 @@
     };
     input.addEventListener('input', update);
     update();
-  }
-
-  function eventUrl(id) {
-    const url = new URL('/VMS/Events/EventDetails.aspx', location.origin);
-    url.searchParams.set('ID', id);
-    return url.href;
-  }
-  function eventIdFrom(a) {
-    return a ? new URL(a.href, location.href).searchParams.get('ID') : null;
   }
 
   function dashPins() {
@@ -1023,61 +974,15 @@
     new MutationObserver(update).observe(document.getElementById('applicantTabs') || document.body, { subtree: true, characterData: true, childList: true });
   }
 
-  /** A VMS page the user can already open, parsed; null when offline or VMS has a hiccup. */
-  async function fetchPage(url) {
-    try {
-      const res = await fetch(url, { credentials: 'include' });
-      return res.ok ? new DOMParser().parseFromString(await res.text(), 'text/html') : null;
-    } catch {
-      return null;
-    }
-  }
-
-  /**
-   * An event's roles as [{ id, name, group, target, assigned }] in the order its page lists them, or null.
-   * Kept in this tab for 10 minutes; `fresh` skips that copy. Counts are null if VMS drops their columns.
-   */
-  async function eventRoles(eventId, { fresh = false } = {}) {
-    const key = `vct-roles-${eventId}`;
-    if (!fresh) try {
-      const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
-      if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached.roles;
-    } catch { /* storage unavailable */ }
-    const doc = await fetchPage(eventUrl(eventId));
-    if (!doc) return null;
-    // Role names, IDs, and counts only.
-    // VMS sorts each table by role name in the browser, so match that order: Key roles A to Z, then Non-key.
-    const roles = [...doc.querySelectorAll('#CurrentEvents table.EventRoleTable')].flatMap((t) => {
-      const targetCol = colIndex(t, 'Role Target');
-      const assignedCol = colIndex(t, 'Total Volunteer Assignments');
-      const group = t.closest('[id^="groupDetail"]')?.id === 'groupDetail1' ? 'Key roles' : 'Non-key roles';
-      return [...(t.tBodies[0]?.rows || [])]
-        .map((row) => {
-          const a = row.cells[0]?.querySelector('a');
-          return {
-            id: a && new URL(a.getAttribute('href'), location.href).searchParams.get('RoleID'),
-            name: a?.textContent.trim(),
-            group,
-            target: targetCol >= 0 ? num(row.cells[targetCol]) : null,
-            assigned: assignedCol >= 0 ? num(row.cells[assignedCol]) : null,
-          };
-        })
-        .filter((r) => r.id)
-        .sort((x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' }));
-    });
-    try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), roles })); } catch { /* ignore */ }
-    return roles;
-  }
-
   let roleNavLoading = false;
   async function loadRoleNav() {
     if (PAGE !== 'role' || !settings.features.rolePrevNext || roleNavLoading) return;
     roleNavLoading = true;
     const params = new URL(location.href).searchParams;
     const eventId = params.get('ID');
-    const roleId = params.get('RoleID');
+    const here = roleFrom(location.href);
     const title = document.querySelector('h1');
-    if (!eventId || !roleId || !title) return;
+    if (!eventId || !here.id || !title) return;
     const nav = el('div', { id: 'vct-role-nav' });
     const slot = document.getElementById('vct-role-nav-slot');
     if (slot) slot.append(nav);
@@ -1085,13 +990,11 @@
 
     const roles = await eventRoles(eventId);
     if (!roles) return;
-    const i = roles.findIndex((r) => r.id === roleId);
+    const i = roles.findIndex((r) => r.id === here.id && r.custom === here.custom);
     if (i < 0) return;
     const link = (r, label) => {
       if (!r) return '';
-      const url = new URL(location.href);
-      url.searchParams.set('RoleID', r.id);
-      return el('a', { href: url.href, textContent: label.replace('%', r.name) });
+      return el('a', { href: roleUrl(eventId, r), textContent: label.replace('%', r.name) });
     };
     nav.append(link(roles[i - 1], '‹ %'), el('span', { className: 'vct-count', textContent: `Role ${i + 1} of ${roles.length}` }), link(roles[i + 1], '% ›'));
   }

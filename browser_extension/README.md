@@ -12,10 +12,11 @@ It also makes VMS easier to use, with every change switchable from the extension
 - **Dashboard:** event search, jump-to-program links, pinned events, no inner scroll boxes, one-line event names.
 - **Event page:** Key / Non-key jump links, progress bars, filters (Needs volunteers, Has applicants, Key only, Hide hidden roles), and All Reports as a grid of cards.
 - **Role page:** the arrow beside the role name opens a menu of roles that still need volunteers (assigned below target), with a button for all roles; clearer action buttons (the two Hide buttons marked as risky), tidier tabs, previous / next role links.
+- **Multi-event view:** one table of roles by events, showing assigned / target, applicants, and how many volunteers are still needed, for your pinned events or a saved group of up to 60. Favorite roles, search, and filters. **Express links** collects the invitation links for the events and roles you choose, to copy as a table or a list, or open in Google Sheets. **Edit** changes targets and whether volunteers can apply across those events, one role at a time or by copying one event's whole setup to others, and **Copy custom roles** adds custom roles to other events. Nothing changes in VMS until you confirm a review of every change; it never touches volunteers or assignments. **Combined reports** puts one VMS report from several events in one file; the rows stay in memory and are cleared once exported. Open it from the top bar or the dashboard.
 - **Person page:** sticky tabs and a jump link, a readable legend.
 - **Reports:** matching toolbar buttons, sort, filter, row count, and a header that stays visible.
 
-Settings and pinned events (event ID, name, start date) are saved with Chrome sync. The page features never read or store volunteer details.
+Settings, pinned and grouped events (event ID, name, start date), and favorite roles are saved with Chrome sync. Combined reports hold report rows in memory until they are exported or the screen closes; no other page feature reads or stores volunteer details.
 
 It also marks reports that have a VC Tools tool with ✨.
 
@@ -50,6 +51,11 @@ Firefox 128 or newer is required.
 | `reports-content.js` | VMS event page | Marks reports that have a tool |
 | `settings.js` | VMS pages and the menu | Feature list, defaults, and saved settings |
 | `vms-enhance.js` / `vms-enhance.css` | VMS pages | The page features; each is a class on `<html>` so menu changes apply live |
+| `vms-common.js` | VMS pages | Helpers shared by `vms-enhance.js` and `multi-event.js`: reads an event's roles and counts, and your event list |
+| `express-links.js` | VMS pages | Collects express invitation links for the multi-event view |
+| `bulk-edit.js` | VMS pages | Saves role changes for the multi-event view, and reads each one back |
+| `combined-report.js` | VMS pages | Exports one report from several events and joins the rows, in memory only |
+| `multi-event.js` / `multi-event.css` | VMS pages | The multi-event view |
 | `vms-page-bridge.js` | VMS pages (page context) | Clicks VMS's own postback links (Log Out, volunteer tabs, search) for the top bar; Chrome won't run them from the extension |
 | `popup.html` / `popup.js` / `popup.css` | Toolbar menu | Feature switches and daily target colors |
 | `google-sheets-content.js` | Google Sheets | Shows "click A1 and paste" after a Sheets export |

@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 describe('vms-content csvToTsv', () => {
   it('keeps quoted commas and quotes, and flattens line breaks inside a cell', () => {
+    window.eval(readFileSync('browser_extension/vms-common.js', 'utf8'));
     window.eval(readFileSync('browser_extension/vms-content.js', 'utf8'));
     const csv = 'Name,Roles,Note\r\n"Tester, Alex","Judge, Referee","He said ""hi""\nthere"\nRiley,Queuer,\n';
     expect(window.csvToTsv(csv)).toBe('Name\tRoles\tNote\nTester, Alex\tJudge, Referee\tHe said "hi" there\nRiley\tQueuer\t');
@@ -66,6 +67,7 @@ describe('vctools-content', () => {
 
 describe('vms-content csvToHtml', () => {
   it('keeps a comma-separated team list and line breaks in one cell', () => {
+    window.eval(readFileSync('browser_extension/vms-common.js', 'utf8'));
     window.eval(readFileSync('browser_extension/vms-content.js', 'utf8'));
     const csv = 'Name,Team Affiliation\n"Tester, Alex","Team ABC, Team 123DEF, Team 7"\nRiley,"Line one\nline <two>"\n';
     expect(window.csvToHtml(csv)).toBe(
@@ -79,6 +81,7 @@ describe('vms-content buttons', () => {
   function vmsPage(reportId, extra = '') {
     window.history.replaceState({}, '', `/VMS/Reports/ReportViewer.aspx?ReportID=${reportId}`);
     document.body.innerHTML = `<form id="Form1"><span><input type="submit" id="MainContent_btnExport" value="Export">${extra}</span></form>`;
+    window.eval(readFileSync('browser_extension/vms-common.js', 'utf8'));
     window.eval(readFileSync('browser_extension/vms-content.js', 'utf8'));
     return [...document.querySelectorAll('[data-vctools-button]')].map((b) => b.value);
   }
