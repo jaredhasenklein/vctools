@@ -44,7 +44,7 @@ How to use
 3. Open any report and click Open in VC Tools or Open in Google Sheets.
 
 Privacy
-Reports go straight from your VMS tab to your VC Tools tab and are deleted as soon as the tool reads them. The page features never read or store volunteer details. Your settings, pinned and grouped events (event name and date), and favorite roles are saved with Chrome sync in your own browser profile. The extension sends nothing to any other server, and VC Tools processes reports entirely in your browser. Privacy policy: https://volunteer.systems/privacy
+Reports go straight from your VMS tab to your VC Tools tab and are deleted as soon as the tool reads them. Combined reports are joined in your browser's memory and cleared once you export them or leave that screen. No other page feature reads or stores volunteer details. Your settings, pinned and grouped events (event name and date), and favorite roles are saved with Chrome sync in your own browser profile. The extension sends nothing to any other server, and VC Tools processes reports entirely in your browser. Privacy policy: https://volunteer.systems/privacy
 
 VC Tools is a volunteer project and is not affiliated with or endorsed by FIRST. Questions or ideas: https://github.com/jaredhasenklein/vctools/issues
 
@@ -53,7 +53,7 @@ What's new
 v1.5
 - New Multi-event view: one table comparing roles across your pinned events or a saved group, with favorites and filters
 - Copy express invitation links for many roles and events at once, as a table or a list, or open them in Google Sheets
-- Change role targets, open or hide roles, and copy custom roles across events, with a review before anything is saved
+- Change role targets, open or hide roles, copy one event's setup to others, and copy custom roles across events, with a review before anything is saved
 - Combined reports: the same VMS report from several events in one CSV or Google Sheet
 - The event name in the top bar links back to the event, and the arrow beside it switches events, with your pinned events first and a search across all of them
 - On role pages, the arrow beside the role name opens a menu of roles that still need volunteers, with how many are assigned, or all roles
@@ -102,9 +102,14 @@ English
 | Asset | Dimensions | Status | Filename |
 |-------|-----------|--------|----------|
 | Store Icon | 128×128 PNG | ✅ Ready | icon128.png |
-| Screenshot 1 | 1280×800 | 🟡 Needs update (new site header and home page) | VMS report with the two buttons |
-| Screenshot 2 | 1280×800 | 🟡 Needs update | VC Tools home page after Open in VC Tools on a Judges report |
+| Screenshot 1 | 1280×800 | ✅ Ready | 1-multi-event-view.png |
+| Screenshot 2 | 1280×800 | ✅ Ready | 2-edit-several-events.png |
+| Screenshot 3 | 1280×800 | ✅ Ready | 3-links-and-reports.png |
+| Screenshot 4 | 1280×800 | ✅ Ready | 4-switch-events-and-roles.png |
+| Screenshot 5 | 1280×800 | ✅ Keep from 1.4 | 3-open-reports.png |
 | Small Promo Tile | 440×280 | ⬜ Optional | |
+
+Screenshots are kept outside the repo.
 
 ### Screenshot Notes
 Use a test event or blur volunteer names and emails. Screenshots must not show real volunteer PII.
